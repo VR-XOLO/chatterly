@@ -6,9 +6,9 @@ This file is the source of truth. If code and this file disagree, one of them is
 
 | | |
 |---|---|
-| Version in progress | v1 |
-| Current feature | F10 v1 release |
-| Status | F10 reviewed and tested, waiting for your review. Online at https://chatterly-chat.vercel.app. Left for v1.0.0 (F10-6): deploy the change of D58, set `SITE_URL`, then the pass on a phone and a laptop. PDF and ZIP downloads still need a Cloudinary setting. |
+| Version in progress | v2 |
+| Current feature | A1 AI foundation |
+| Status | v1.0.0 is released and online at https://chatterly-chat.vercel.app. A1 has not started and needs a Gemini API key. |
 | Last updated | 2026-12-26 |
 
 ## How we work
@@ -32,7 +32,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 
 | Version | Feature | Status |
 |---|---|---|
-| v1 | F0 Project setup | Done except F0-7, deployment, which is postponed |
+| v1 | F0 Project setup | Done |
 | v1 | F1 Accounts and sessions | Done |
 | v1 | F2 App shell and profile | Done |
 | v1 | F3 People search and chat requests | Done |
@@ -42,7 +42,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 | v1 | F7 Images and files | Done |
 | v1 | F8 Message actions | Done |
 | v1 | F9 Landing page | Done |
-| v1 | F10 v1 release | In review, except F10-6, deployment |
+| v1 | F10 v1 release | Done |
 | v2 | A1 AI foundation | Not started |
 | v2 | A2 Assistant chat | Not started |
 | v2 | A3 @ai in groups | Not started |
@@ -59,9 +59,9 @@ Values go in `.env` files that are never committed. Do not paste them in chat.
 
 | Item | Needed by | Notes |
 |---|---|---|
-| `MONGODB_URI` and `CLIENT_ORIGIN` entered in Render | F0-7 | Atlas and GitHub are already set up |
-| Render and Vercel accounts linked to that repo | F0-7 | Free plans |
-| Cloudinary account | F2-3 | Keys received and working. **Still to do:** turn on "Allow delivery of PDF and ZIP files" in its Security settings. Until then PDF downloads fail (checked on 2026-12-26, error 401). |
+| `MONGODB_URI` and `CLIENT_ORIGIN` entered in Render | F0-7 | Done |
+| Render and Vercel accounts linked to that repo | F0-7 | Done, free plans |
+| Cloudinary account | F2-3 | Done. PDF and ZIP delivery works on the live site, tested by the owner on 2026-12-26 |
 | Gemini API key | A1 | Free or paid tier, see decision D9 |
 
 ## Decisions
@@ -338,7 +338,7 @@ Checked at the end of every feature. The second column covers the places where a
 - [x] **F0-4 FE** Colour, spacing and type tokens for both themes. Base components: Button, Input, Avatar, Dialog, Menu, Toast. A development-only page showing them all.
 - [x] **F0-5 TEST** Vitest and Supertest against an in-memory MongoDB replica set, Playwright with one smoke test, ESLint and Prettier.
 - [x] **F0-6 OPS** GitHub Actions: lint, backend tests, frontend tests and E2E as parallel jobs.
-- [ ] **F0-7 OPS** Deploy the empty app to Render and Vercel with the `/api` rewrite. Deployment problems surface now, not at the end. *`render.yaml` and `vercel.json` written and valid against their official schemas. Tick when the live link works.* On the live site, check which forwarded IP address can be trusted and set `TRUST_PROXY_HOPS`. Until then all visitors would share one rate limit.
+- [x] **F0-7 OPS** Deploy the empty app to Render and Vercel with the `/api` rewrite. Deployment problems surface now, not at the end. *`render.yaml` and `vercel.json` written and valid against their official schemas. Tick when the live link works.* On the live site, check which forwarded IP address can be trusted and set `TRUST_PROXY_HOPS`. Until then all visitors would share one rate limit.
 
 **Done when:** the public Vercel link shows a page that reads the health check from Render, and CI is green.
 
@@ -455,7 +455,7 @@ Checked at the end of every feature. The second column covers the places where a
 - [x] **F10-3 FE** Bundle size, route splitting, test with 10,000 messages in one chat.
 - [x] **F10-4 OPS** Seed script for local development with sample people and chats.
 - [x] **F10-5 OPS** README with screenshots, architecture diagram, setup steps and trade-offs.
-- [ ] **F10-6 OPS** Production deploy, full pass on a phone and a laptop, tag `v1.0.0`.
+- [x] **F10-6 OPS** Production deploy, full pass on a phone and a laptop, tag `v1.0.0`.
 
 **Done when:** the live link is good enough to put on the resume.
 
@@ -560,3 +560,4 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-26 | F7 approved. F8 built: reply, edit, delete, reactions, forwarding |
 | 2026-12-26 | F8 approved. F9 built: landing page with a working demo, privacy section, link preview, icons, pages loaded in parts. Lighthouse on the local production build: 100 for performance and accessibility, phone and desktop |
 | 2026-12-26 | F9 approved. F10 reviewed. Fixed: a removed member could read the newest message of a group, connections outlived their session, limits followed the address, emails in logs, no content security policy, landmarks and headings on phones. 10,000 messages in one chat: opens in 0.3 seconds, no slow frames |
+| 2026-12-26 | Deployed to Render and Vercel. The live logs showed 4 proxies, so visitor limits were corrected (D58). Full pass on a laptop and a phone by the owner. v1.0.0 released |
