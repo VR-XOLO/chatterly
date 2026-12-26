@@ -1,0 +1,79 @@
+/*
+ * Every colour, size and radius in Chatterly. The values match "Design direction" in state.md.
+ * Text colours reach at least 4.5:1 on surface, panel and selected in both themes.
+ */
+
+:root {
+  color-scheme: light;
+
+  --surface: #ffffff;
+  --panel: #f3f4f6;
+  --selected: #e3e9fb;
+  --line: #dde0e6;
+  --line-strong: #858c9b; /* field borders, 3:1 against surface */
+  --ink: #16181d;
+  --muted: #5a6070;
+  --accent: #1f4fd8;
+  --accent-hover: #1a43b8;
+  --link: #1f4fd8; /* the accent when used as text or an icon */
+  --error: #b42318;
+  --backdrop: rgb(22 24 29 / 0.45);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface: #14161a;
+  --panel: #1c1f25;
+  --selected: #222c4a;
+  --line: #2c3038;
+  --line-strong: #6a7180;
+  --ink: #e8eaee;
+  --muted: #9aa1af;
+  --accent: #1f4fd8;
+  --accent-hover: #2b5ce6;
+  --link: #8ca6ff;
+  --error: #ff8a7a;
+  --backdrop: rgb(0 0 0 / 0.6);
+}
+
+/* Clears Tailwind's own palette, so a colour outside this file does not compile. */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.875rem;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 8px;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-panel: var(--panel);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: #ffffff;
+  --color-link: var(--link);
+  --color-error: var(--error);
+  --color-backdrop: var(--backdrop);
+
+  /* Only for things that float: menus, dialogs and toasts. */
+  --shadow-pop: 0 4px 16px rgb(0 0 0 / 0.16);
+}

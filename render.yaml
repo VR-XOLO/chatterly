@@ -1,0 +1,25 @@
+# Render Blueprint for the API. In Render: New > Blueprint > choose this repository.
+services:
+  - type: web
+    name: chatterly-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev -w backend
+    startCommand: npm start -w backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '24'
+      # Render asks for these two when the Blueprint is created.
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
