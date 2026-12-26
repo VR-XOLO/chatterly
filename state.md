@@ -8,7 +8,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 |---|---|
 | Version in progress | v2 |
 | Current feature | A1 AI foundation |
-| Status | v1.0.0 is online at https://chatterly-chat.vercel.app. v2 (A1 to A5) is built and tested. The release steps under A5 are open. |
+| Status | v2.0.0 is online at https://chatterly-chat.vercel.app. v3 has not been started. |
 | Last updated | 2026-12-26 |
 
 ## How we work
@@ -47,7 +47,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 | v2 | A2 Assistant chat | Done |
 | v2 | A3 @ai in groups | Done |
 | v2 | A4 Catch-up summaries | Done |
-| v2 | A5 v2 release | In review |
+| v2 | A5 v2 release | Done |
 | v3 | C1 Voice and video calls | Not started |
 | v3 | C2 Voice messages | Not started |
 | v3 | C3 Status updates | Not started |
@@ -528,15 +528,9 @@ Checked at the end of every feature. The second column covers the places where a
 
 - [x] **A5-1 TEST** A small fixed set of example chats to compare summary quality when the prompt or model changes.
 - [x] **A5-2 FE** Update the landing page and privacy section.
-- [ ] **A5-3 OPS** README section on AI design, deploy, tag `v2.0.0`.
+- [x] **A5-3 OPS** README section on AI design, deploy, tag `v2.0.0`.
 
-A5-3 is done except for going online. What is left, in this order:
-
-1. Decide between Gemini's free and paid tier. For paid, set `GEMINI_TIER` to `paid` in render.yaml.
-2. On Render, enter `GOOGLE_GEMINI_API_KEY` under Environment.
-3. Commit and push `main`. Render and Vercel deploy it.
-4. Pass on a laptop and a phone: assistant, turning AI on, `@ai` with a second person, a summary.
-5. Tag `v2.0.0`.
+Still to check on Render: v2 went live before the GitHub checks had finished, although render.yaml says `autoDeployTrigger: checksPass`. Auto-Deploy under Settings should say "After CI Checks Pass", and Events shows what started that deploy.
 
 ## v3 tickets: extras
 
@@ -607,3 +601,4 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-26 | A2 approved. A3 built: @ai in groups and direct chats, a mention list, one answer for everyone. Checks with Gemini itself: hidden orders were ignored, but it believed a made-up line of someone else, so the format changed (D72) |
 | 2026-12-26 | A3 approved. A4 built: summaries of unread messages with links to their sources. Checked with Gemini itself on made-up chats: sources were right, a hidden order and a made-up line were left out. Fixed: the "New messages" line was in the wrong place when more than one page was unread |
 | 2026-12-26 | A4 approved. A5 built: summary quality set, landing page, privacy section, README on the AI design. The set found that made-up lines were still believed in summaries, fixed (D80). Also fixed, from v1: a chat with many unread messages opened at its end and marked them all as read |
+| 2026-12-26 | v2 deployed to Render and Vercel, with Gemini's free tier. Full pass on a laptop and a phone by the owner. v2.0.0 released |
