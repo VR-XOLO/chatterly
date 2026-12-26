@@ -18,8 +18,20 @@ services:
         value: production
       - key: NODE_VERSION
         value: '24'
-      # Render asks for these two when the Blueprint is created.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # Render's own proxies, and Vercel's for visitors of the site. Check it after the first
+      # deployment, as README.md explains.
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      # Render asks for these when the Blueprint is created.
       - key: MONGODB_URI
         sync: false
       - key: CLIENT_ORIGIN
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
         sync: false

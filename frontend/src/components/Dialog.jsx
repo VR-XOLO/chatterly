@@ -11,7 +11,11 @@ export function Dialog({ open, onClose, title, children, actions }) {
 
   useEffect(() => {
     const dialog = ref.current;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The browser focuses the first button when a dialog opens, which undoes React's autoFocus.
+      dialog.querySelector('[data-autofocus]')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 

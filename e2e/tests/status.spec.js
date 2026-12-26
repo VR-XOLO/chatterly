@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the app reaches its API and database', async ({ page, colorScheme }) => {
-  await page.goto('/');
-  await expect(page).toHaveURL('/status');
+  await page.goto('/status');
 
   const value = (name) => page.locator('dt', { hasText: name }).locator('+ dd');
   await expect(value('API')).toHaveText('Working');

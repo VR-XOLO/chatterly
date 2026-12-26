@@ -1,0 +1,173 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Button } from '../../components/Button.jsx';
+import { AttachIcon } from '../../components/icons.jsx';
+import { ACCEPT } from '../../lib/files.js';
+import { hasTouchKeyboard } from '../../lib/hooks.js';
+import { attachFiles, takeAttachments } from '../attachments/attachmentActions.js';
+import { selectAttachments } from '../attachments/attachmentsSlice.js';
+import { AttachmentTray } from '../attachments/AttachmentTray.jsx';
+import { useFileDrop } from '../attachments/useFileDrop.js';
+import { faceOf } from '../conversations/conversationsSlice.js';
+import { useTypingSignal } from '../typing/useTypingSignal.js';
+import { ComposingBanner } from './ComposingBanner.jsx';
+import { saveEdit, send } from './messageActions.js';
+import { messagesActions, selectComposing, selectDraft } from './messagesSlice.js';
+
+const MAX_LENGTH = 4000;
+const NONE = [];
+const count = new Intl.NumberFormat();
+
+export function Composer({ conversation }) {
+  const dispatch = useDispatch();
+  const noteId = useId();
+  const field = useRef(null);
+  const { id } = conversation;
+  const text = useSelector((state) => selectDraft(state, id));
+  const signalTyping = useTypingSignal(id);
+  const length = text.trim().length;
+  const isTooLong = length > MAX_LENGTH;
+  const picker = useRef(null);
+  const composing = useSelector((state) => selectComposing(state, id));
+  const isEditing = composing?.mode === 'edit';
+  const [isSaving, setSaving] = useState(false);
+  const attached = useSelector((state) => selectAttachments(state, id));
+  // They belong to the next message, so they wait while an earlier one is edited.
+  const files = isEditing ? NONE : attached;
+  const isWaiting = files.some((file) => file.status !== 'ready');
+  const hasContent =
+    length > 0 || files.length > 0 || (isEditing && composing.message.attachments.length > 0);
+  const canSend = hasContent && !isTooLong && !isWaiting && !isSaving;
+
+  const attach = (added) => {
+    if (isEditing) return;
+    dispatch(attachFiles(id, added));
+    if (!hasTouchKeyboard()) field.current.focus();
+  };
+  const isDropping = useFileDrop(attach);
+
+  // Grows with the text. The maximum comes from the class.
+  useLayoutEffect(() => {
+    const { style } = field.current;
+    style.height = 'auto';
+    style.height = `${field.current.scrollHeight + 2}px`;
+  }, [text]);
+
+  // On phones this would open the keyboard over the messages.
+  useLayoutEffect(() => {
+    if (!hasTouchKeyboard()) field.current.focus();
+  }, []);
+
+  const composingId = composing?.message.id;
+  useEffect(() => {
+    if (!composingId) return;
+    field.current.focus();
+    field.current.setSelectionRange(field.current.value.length, field.current.value.length);
+  }, [composingId, isEditing]);
+
+  const endComposing = () => dispatch(messagesActions.composingEnded(id));
+
+  const save = async () => {
+    setSaving(true);
+    const isSaved =
+      text.trim() === composing.message.text ||
+      (await dispatch(saveEdit(composing.message.id, text.trim())));
+    setSaving(false);
+    if (isSaved) endComposing();
+  };
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!canSend) return;
+    if (isEditing) {
+      save();
+      return;
+    }
+    dispatch(messagesActions.draftChanged({ id, text: '' }));
+    signalTyping('');
+    const replyTo = composing?.message;
+    dispatch(send(id, text.trim(), { attachments: dispatch(takeAttachments(id)), replyTo }));
+    endComposing();
+  };
+
+  const onKeyDown = (event) => {
+    if (event.key === 'Escape' && composing && !isSaving) endComposing();
+    // Touch keyboards have no Shift+Enter, so there Enter adds a line and the button sends.
+    // While composing, for example in Japanese, Enter picks a word.
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (!hasTouchKeyboard()) submit(event);
+  };
+
+  const onPaste = (event) => {
+    const { files: pasted, types } = event.clipboardData;
+    // Spreadsheets put a picture next to the copied text. There, the text is meant.
+    if (pasted.length === 0 || types.includes('text/plain')) return;
+    event.preventDefault();
+    attach(pasted);
+  };
+
+  return (
+    <form onSubmit={submit} className="shrink-0 border-t border-line px-4 py-2.5 md:px-6">
+      {isDropping && !isEditing && (
+        <p className="mb-2 rounded-md border border-dashed border-line-strong bg-selected p-4 text-center font-semibold">
+          Drop to attach
+        </p>
+      )}
+      {composing && <ComposingBanner conversation={conversation} composing={composing} />}
+      <AttachmentTray id={id} items={files} />
+      <div className="flex items-end gap-2">
+        <Button
+          variant="ghost"
+          className="px-2"
+          aria-label="Attach files"
+          title="Attach files"
+          disabled={isEditing}
+          onClick={() => picker.current.click()}
+        >
+          <AttachIcon />
+        </Button>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          accept={ACCEPT}
+          aria-label="Choose files"
+          onChange={(event) => {
+            attach([...event.target.files]);
+            event.target.value = ''; // So the same file can be picked again.
+          }}
+        />
+        <textarea
+          ref={field}
+          rows={1}
+          aria-label={`Message to ${faceOf(conversation).name}`}
+          aria-describedby={noteId}
+          aria-invalid={isTooLong || undefined}
+          placeholder={files.length > 0 ? 'Add a caption' : 'Write a message'}
+          value={text}
+          onChange={(event) => {
+            dispatch(messagesActions.draftChanged({ id, text: event.target.value }));
+            if (!isEditing) signalTyping(event.target.value);
+          }}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          className="block max-h-40 min-w-0 flex-1 resize-none rounded-md border border-line-strong bg-surface px-2.5 py-1.5 pointer-coarse:py-2.5 pointer-coarse:text-[1rem]"
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!canSend}
+          // Keeps the focus in the field, and with it the keyboard on phones.
+          onPointerDown={(event) => event.preventDefault()}
+        >
+          {isEditing ? 'Save' : 'Send'}
+        </Button>
+      </div>
+      <p id={noteId} role="status" className="text-sm text-error">
+        {isTooLong &&
+          `${count.format(length - MAX_LENGTH)} characters too long. The limit is ${count.format(MAX_LENGTH)}.`}
+      </p>
+    </form>
+  );
+}

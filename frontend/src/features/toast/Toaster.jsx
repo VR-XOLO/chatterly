@@ -37,13 +37,15 @@ export function Toaster() {
 
   // The live region is always on the page. Screen readers miss regions added with their content.
   return (
-    <ul
+    <div
       role="status"
-      className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:left-auto sm:w-96"
+      className="pointer-events-none fixed inset-x-4 bottom-18 z-50 sm:left-auto sm:w-96 md:bottom-4"
     >
-      {toasts.map((toast) => (
-        <Toast key={toast.id} {...toast} />
-      ))}
-    </ul>
+      <ul className="flex flex-col gap-2">
+        {toasts.map((toast) => (
+          <Toast key={toast.id} {...toast} />
+        ))}
+      </ul>
+    </div>
   );
 }

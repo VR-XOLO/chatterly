@@ -7,8 +7,8 @@ This file is the source of truth. If code and this file disagree, one of them is
 | | |
 |---|---|
 | Version in progress | v1 |
-| Current feature | F0 Project setup |
-| Status | F0 built and tested locally. CI and deployment wait for the GitHub, Atlas, Render and Vercel accounts. |
+| Current feature | F10 v1 release |
+| Status | F10 reviewed and tested, waiting for your review. Left for v1.0.0: F10-6, which needs the deployment. PDF and ZIP downloads still need a Cloudinary setting. Deployment (F0-7) is postponed. |
 | Last updated | 2026-12-26 |
 
 ## How we work
@@ -32,17 +32,17 @@ This file is the source of truth. If code and this file disagree, one of them is
 
 | Version | Feature | Status |
 |---|---|---|
-| v1 | F0 Project setup | In review, F0-6 and F0-7 blocked on accounts |
-| v1 | F1 Accounts and sessions | Not started |
-| v1 | F2 App shell and profile | Not started |
-| v1 | F3 People search and chat requests | Not started |
-| v1 | F4 One-to-one messaging | Not started |
-| v1 | F5 Presence, typing and receipts | Not started |
-| v1 | F6 Group chats | Not started |
-| v1 | F7 Images and files | Not started |
-| v1 | F8 Message actions | Not started |
-| v1 | F9 Landing page | Not started |
-| v1 | F10 v1 release | Not started |
+| v1 | F0 Project setup | Done except F0-7, deployment, which is postponed |
+| v1 | F1 Accounts and sessions | Done |
+| v1 | F2 App shell and profile | Done |
+| v1 | F3 People search and chat requests | Done |
+| v1 | F4 One-to-one messaging | Done |
+| v1 | F5 Presence, typing and receipts | Done |
+| v1 | F6 Group chats | Done |
+| v1 | F7 Images and files | Done |
+| v1 | F8 Message actions | Done |
+| v1 | F9 Landing page | Done |
+| v1 | F10 v1 release | In review, except F10-6, deployment |
 | v2 | A1 AI foundation | Not started |
 | v2 | A2 Assistant chat | Not started |
 | v2 | A3 @ai in groups | Not started |
@@ -59,10 +59,9 @@ Values go in `.env` files that are never committed. Do not paste them in chat.
 
 | Item | Needed by | Notes |
 |---|---|---|
-| MongoDB Atlas free cluster and its URI | F0-7 | Goes in `backend/.env` as `MONGODB_URI`, and in Render. Until then `npm run dev:memory` runs on a temporary database. |
-| Empty GitHub repo named `chatterly` | F0-6 | Public, so reviewers can read it |
+| `MONGODB_URI` and `CLIENT_ORIGIN` entered in Render | F0-7 | Atlas and GitHub are already set up |
 | Render and Vercel accounts linked to that repo | F0-7 | Free plans |
-| Cloudinary account | F2-3 | Before F7, turn on "Allow delivery of PDF and ZIP files" in its Security settings. Free accounts block them. |
+| Cloudinary account | F2-3 | Keys received and working. **Still to do:** turn on "Allow delivery of PDF and ZIP files" in its Security settings. Until then PDF downloads fail (checked on 2026-12-26, error 401). |
 | Gemini API key | A1 | Free or paid tier, see decision D9 |
 
 ## Decisions
@@ -88,6 +87,46 @@ Agreed with you on 2026-12-26 unless marked.
 | D15 | Tests and `dev:memory` use a temporary MongoDB replica set (F0) | It is the genuine database, so transactions and unique indexes behave as in Atlas. No mocks to keep in step. |
 | D16 | The health check answers 200 even when the database is down, and says so in the body (F0) | Render restarts a service whose check fails, and a restart does not fix a database outage. |
 | D17 | Tailwind's default palette is removed (F0) | A colour that is not in `tokens.css` cannot be used by accident. |
+| D18 | A replaced refresh token still works for 10 seconds (F1) | Two tabs can refresh at once, or a reload can lose the reply. Without this, normal use would look like token theft. |
+| D19 | After "sign out on all devices", an access token already issued works for up to 15 minutes (F1) | Checking the database on every request would remove the point of short-lived tokens. |
+| D20 | localStorage holds the user id, never a token (F1) | It saves signed-out visitors a request and signs out other tabs. |
+| D21 | Upload size is checked after the file reaches Cloudinary (F2) | A Cloudinary signature can fix the name and formats but not the size. A file that is too large is deleted and never used. |
+| D22 | Photos are cropped in the browser to 512 by 512 (F2) | Uploads stay small, and location data in the original photo never leaves the device. |
+| D23 | A declined request looks pending to its sender (F3) | Nothing in the API or the socket events gives it away. If the person who declined writes later, that accepts it. |
+| D24 | The socket skips long polling and uses WebSocket only (F3) | One connection per browser, and no sticky sessions needed on the server. |
+| D25 | Ending a session closes its socket (F3) | Signing out everywhere reaches open browsers at once instead of within 15 minutes. |
+| D26 | Reading is stored with `POST /api/conversations/:id/read` (F4) | It is a stored change, so it follows the REST rule. F5 only has to show it to the other person. |
+| D27 | After a lost connection the browser asks for everything after the last message without a gap (F4) | Live messages can arrive before the missed ones. If more than 200 were missed, it loads the newest page instead. |
+| D28 | Unsent messages wait in order, and go out by themselves when the connection returns (F4) | A later message cannot overtake a failed one. They live in memory only, so the browser asks before a reload discards them. Drafts are in memory too. |
+| D29 | Enter adds a line on touch devices (F4) | Touch keyboards have no Shift+Enter. The Send button sends. |
+| D30 | Presence, receipts and typing are shared only once a request is accepted (F5) | Otherwise anyone could send a request to find out when a stranger is online. |
+| D31 | The receiving browser confirms delivery (F5) | "Delivered" then means the message arrived, not that the server tried to send it. |
+| D32 | Every presence state carries the time it began (F5) | Updates can arrive in the wrong order. The one that began later wins. |
+| D33 | Someone counts as offline 5 seconds after their last tab closed (F5) | A refresh also disconnects. "Last seen" still shows the moment of leaving. |
+| D34 | Leaving a group sets `leftAt`, the member record stays (F6) | Old messages keep the name of who wrote them. Every access check looks for members without `leftAt`. |
+| D35 | System messages store facts, not sentences (F6) | Each reader gets their own wording, such as "You added Omar" or "Priya added you". |
+| D36 | Every group change also writes a message, in the same transaction (F6) | Both raise `lastSeq` on the same record, so MongoDB runs them one after the other. Two admins cannot both step down, and nobody can write while being removed. |
+| D37 | Live updates of one chat are sent one at a time (F6) | A slow update cannot reach someone who was removed while it was being prepared. |
+| D38 | Groups do not show who is online, and only the sender sees who read a message (F6) | Members may be strangers to each other. |
+| D39 | A signed upload gets a record, and using the file deletes it in the same transaction as the message (F7) | Each file is used once, and whatever still has a record after a day was abandoned and is deleted. |
+| D40 | Files upload as soon as they are added, before Send (F7) | Sending is then instant, and problems show up while the message can still be changed. |
+| D41 | Cloudinary shrinks photos to 2560 pixels before storing them (F7) | This also removes the location that phones write into photos. Checked with a tagged photo. |
+| D42 | Files have long random addresses, but anyone who has the address can open them (F7) | Cloudinary serves them without knowing our accounts. Someone removed from a group keeps access to addresses they already had. Expiring links would need our server for every photo. |
+| D43 | The first message to a stranger cannot include files (F7) | Nobody should receive pictures from people they have not accepted. |
+| D44 | A reply stores the first 200 characters of the original, and editing or deleting the original updates those copies (F8) | Drawing a reply needs no second lookup, and a deleted text does not live on in quotes. |
+| D45 | A deleted message keeps its record and number, without content (F8) | Browsers find missed messages by gaps in the numbers, so a number must never disappear. |
+| D46 | Changes to a message go to each person who may see it, not to the whole chat (F8) | Otherwise a reaction to an old message would send its text to people who joined the group later. |
+| D47 | A forwarded message points to the same file as the original (F8) | Nothing is uploaded again. The file is deleted with the last message that uses it. |
+| D48 | Forwarded messages cannot be edited (F8) | Otherwise someone could change the words of another person under the "Forwarded" label. |
+| D49 | The landing page shows both sides of one conversation, drawn with the components of the app (F9) | Visitors use the product instead of looking at pictures of it. It keeps its state in the page and makes no requests, so it works while the server sleeps. |
+| D50 | The first download holds the landing page. The forms and the app load when needed (F9) | Lighthouse needed no more than this. F10-3 looks at the rest of the bundle. |
+| D51 | The page says what is missing: end-to-end encryption, password reset, account deletion (F9) | People can decide with the facts before they register. Update it whenever one of these changes. |
+| D52 | A live connection needs a session that has not ended, not only a valid token (F10) | D19 lets a token work for up to 15 minutes after signing out. A connection opened in that time would have stayed open for good. |
+| D53 | Limits for signed-in people count per account, for visitors per address (F10) | Changing networks does not start a new count. |
+| D54 | The API refuses to start in production without `TRUST_PROXY_HOPS` (F10) | Otherwise all visitors look like one and share the limits for signing in and registering. |
+| D55 | A quote shows the start of an older message to people who joined later (F10) | Whoever replies chooses to show it, as with forwarding. The landing page says so. |
+| D56 | Browser tests run with the security headers of the live site (F10) | A content security policy that blocks something fails a test, not a visitor. |
+| D57 | Known sample accounts exist only in the temporary database (F10) | Nobody can sign in to the live site with a password from this repo. |
 
 ### Defaults I chose
 
@@ -97,12 +136,14 @@ You were not asked about these. Change any of them before the feature that uses 
 |---|---|---|
 | Username | 3 to 20 characters: a-z, 0-9, underscore. Can be changed. | F1 |
 | Password | At least 8 characters, no forced symbols | F1 |
+| About text | Up to 140 characters | F2 |
+| Profile photo | JPG, PNG or WebP, up to 2 MB after cropping | F2 |
 | Sessions | Access token 15 minutes, refresh token 30 days | F1 |
 | Finding people | Usernames match by prefix. Email needs an exact match and is never shown in results. | F3 |
 | Pending request | The sender can send one message until it is accepted. Declining is not announced to the sender. | F3 |
 | Message length | 4,000 characters | F4 |
 | Groups | Up to 100 members. You can only add people you already have an accepted chat with. New members do not see earlier messages. | F6 |
-| Uploads | Images and files up to 10 MB each, 10 per message. 10 MB is Cloudinary's free limit. | F7 |
+| Uploads | Images and files up to 10 MB each, 10 per message. 10 MB is Cloudinary's free limit. JPG, PNG, WebP, GIF, PDF, Office and OpenDocument files, TXT, CSV, MD, ZIP, MP3, MP4. | F7 |
 | Edit window | 15 minutes, text only | F8 |
 | Delete for everyone | Within 48 hours, sender only | F8 |
 | Who can turn AI on | Either person in a one-to-one chat, admins in a group. The same people can turn it off. | A1 |
@@ -122,6 +163,7 @@ Versions are the latest on npm on 2026-12-26.
 | Files | Cloudinary |
 | AI (v2) | Gemini through `@google/genai`. The model name is an env variable, picked from Google's docs when A1 starts. |
 | Frontend | React 19, Vite 8, React Router 8, Redux Toolkit 2 with RTK Query, React Hook Form |
+| Message list | react-virtuoso, draws only the rows near the visible part |
 | Styling | Tailwind 4 with our own tokens. No component library. |
 | Tests | Vitest 5, Supertest, mongodb-memory-server, Playwright |
 
@@ -145,9 +187,10 @@ Versions are the latest on npm on 2026-12-26.
 |---|---|---|
 | `users` | username, email, passwordHash (never selected by default), name, about, avatar, lastSeenAt | unique username, unique email |
 | `sessions` | userId, tokenHash, familyId, expiresAt, revokedAt, userAgent | tokenHash, TTL on expiresAt |
-| `conversations` | type (`direct`, `group`, `ai`), directKey, name, avatar, request {status, requestedBy}, lastSeq, lastMessage, ai {enabled, enabledBy, fromSeq} | unique directKey for direct chats |
-| `members` | conversationId, userId, role, joinedSeq, leftAt, lastDeliveredSeq, lastReadSeq | unique (conversationId, userId), userId |
-| `messages` | conversationId, seq, senderId, clientId, type, text, attachments, replyTo, reactions, forwarded, editedAt, deletedAt, hiddenFor | unique (conversationId, seq), unique (senderId, clientId) |
+| `conversations` | type (`direct`, `group`, `ai`), directKey, name, description, avatar, request {status, requestedBy}, lastSeq, lastMessage, ai {enabled, enabledBy, fromSeq} | unique directKey for direct chats |
+| `members` | conversationId, userId, role, joinedSeq, joinedAt, leftAt, lastDeliveredSeq, lastReadSeq, hiddenSeq | unique (conversationId, userId), userId |
+| `messages` | conversationId, seq, senderId, clientId, type (`text`, `system`), text, system {event, userIds, name}, attachments [{kind, publicId, name, bytes, format, url, width, height}], replyTo (copy of the start of the original), reactions [{userId, emoji}], isForwarded, forwardCount, editedAt, deletedAt, hiddenFor | unique (conversationId, seq), unique (senderId, clientId), replyTo.messageId, attachments.publicId |
+| `uploads` | publicId, userId, kind, status. Only files that are not used yet. | unique publicId, createdAt |
 
 Three ideas worth being able to explain:
 
@@ -162,10 +205,11 @@ Three ideas worth being able to explain:
 | server to client | `message:new`, `message:updated` | New, edited, deleted or reacted message | F4, F8 |
 | server to client | `conversation:new`, `conversation:updated`, `conversation:removed` | Chat list changes | F3, F6 |
 | server to client | `request:new`, `request:accepted` | Chat requests | F3 |
-| client to server | `receipt:delivered`, `receipt:read` | Raise the member's seq number | F5 |
+| server to client | `conversation:read` | Read position, for the same person's other tabs | F4 |
+| client to server | `receipt:delivered` | Raise the member's seq number. Reading goes through REST (D26). | F5 |
 | server to client | `receipt:updated` | Update ticks | F5 |
 | both | `typing:start`, `typing:stop` | Typing state, never stored | F5 |
-| server to client | `presence:updated` | Online or last seen, only to people who share a chat | F5 |
+| server to client | `presence:updated` | Online or last seen, only to people with an accepted one-to-one chat | F5 |
 | server to client | `ai:chunk`, `ai:done`, `ai:error` | Streamed AI reply | A2, A3 |
 | both | `call:offer`, `call:answer`, `call:ice`, `call:end` | WebRTC signalling | C1 |
 
@@ -199,7 +243,7 @@ chatterly
 │   │   │   ├── user            same layout, owns user.model.js
 │   │   │   ├── conversation    same layout, owns conversation and member models
 │   │   │   ├── message         same layout, owns message.model.js
-│   │   │   ├── upload          same layout, no model
+│   │   │   ├── upload          same layout, owns upload.model.js
 │   │   │   └── ai              added in v2
 │   │   ├── sockets
 │   │   │   ├── index.js
@@ -217,7 +261,7 @@ chatterly
 ├── frontend
 │   ├── src
 │   │   ├── app                 store, router, socket middleware
-│   │   ├── features            auth, profile, people, conversations, messages, groups, ai
+│   │   ├── features            auth, profile, people, conversations, messages, groups, demo, ai
 │   │   ├── components          shared UI: Button, Input, Avatar, Dialog, Menu
 │   │   ├── pages
 │   │   ├── lib                 api client, socket client, formatting
@@ -292,124 +336,124 @@ Checked at the end of every feature. The second column covers the places where a
 - [x] **F0-3 FE** Vite, React, Router, Redux Toolkit and Tailwind, with the folder layout above, an API client and an error page.
 - [x] **F0-4 FE** Colour, spacing and type tokens for both themes. Base components: Button, Input, Avatar, Dialog, Menu, Toast. A development-only page showing them all.
 - [x] **F0-5 TEST** Vitest and Supertest against an in-memory MongoDB replica set, Playwright with one smoke test, ESLint and Prettier.
-- [ ] **F0-6 OPS** GitHub Actions: lint, backend tests, frontend tests and E2E as parallel jobs. *Workflow written. Tick when it has passed on GitHub.*
-- [ ] **F0-7 OPS** Deploy the empty app to Render and Vercel with the `/api` rewrite. Deployment problems surface now, not at the end. *`render.yaml` and `vercel.json` written and valid against their official schemas. Tick when the live link works.*
+- [x] **F0-6 OPS** GitHub Actions: lint, backend tests, frontend tests and E2E as parallel jobs.
+- [ ] **F0-7 OPS** Deploy the empty app to Render and Vercel with the `/api` rewrite. Deployment problems surface now, not at the end. *`render.yaml` and `vercel.json` written and valid against their official schemas. Tick when the live link works.* On the live site, check which forwarded IP address can be trusted and set `TRUST_PROXY_HOPS`. Until then all visitors would share one rate limit.
 
 **Done when:** the public Vercel link shows a page that reads the health check from Render, and CI is green.
 
 ### F1 Accounts and sessions
 
-- [ ] **F1-1 BE** User model with unique username and email, password hashing, and a safe public shape that never includes the hash.
-- [ ] **F1-2 BE** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/username-available`. Login gives the same error for an unknown email and a wrong password.
-- [ ] **F1-3 BE** `POST /api/auth/refresh` with token rotation. Reusing an old token revokes that whole session family. `POST /api/auth/logout` and `/logout-all`.
-- [ ] **F1-4 BE** Auth middleware and `GET /api/users/me`. Rate limits on login and register, using the visitor's own IP address. Requests pass through Vercel and Render, so check which forwarded header can be trusted.
-- [ ] **F1-5 FE** Register and sign-in screens with inline validation, username check while typing, and clear server errors.
-- [ ] **F1-6 FE** Access token kept in memory only. Session restored on page load, one shared refresh when several calls fail at once, protected routes.
-- [ ] **F1-7 TEST** API tests including token reuse and rate limits. E2E: register, reload, still signed in, sign out.
+- [x] **F1-1 BE** User model with unique username and email, password hashing, and a safe public shape that never includes the hash.
+- [x] **F1-2 BE** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/username-available`. Login gives the same error for an unknown email and a wrong password.
+- [x] **F1-3 BE** `POST /api/auth/refresh` with token rotation. Reusing an old token revokes that whole session family. `POST /api/auth/logout` and `/logout-all`.
+- [x] **F1-4 BE** Auth middleware and `GET /api/users/me`. Rate limits on login and register, using the visitor's own IP address. The proxy setting for the live site is part of F0-7.
+- [x] **F1-5 FE** Register and sign-in screens with inline validation, username check while typing, and clear server errors.
+- [x] **F1-6 FE** Access token kept in memory only. Session restored on page load, one shared refresh when several calls fail at once, protected routes.
+- [x] **F1-7 TEST** API tests including token reuse and rate limits. E2E: register, reload, still signed in, sign out.
 
 **Done when:** a new user can register, close the tab, return signed in, and sign out everywhere.
 
 ### F2 App shell and profile
 
-- [ ] **F2-1 BE** `PATCH /api/users/me` for name, username and about.
-- [ ] **F2-2 BE** `POST /api/users/me/password`. Requires the current password and signs out other sessions.
-- [ ] **F2-3 BE** Upload module: `POST /api/uploads/signature` returns a short-lived Cloudinary signature limited by folder, type and size. The old avatar is deleted when replaced.
-- [ ] **F2-4 FE** App shell: navigation, chat list column, conversation column. Single column on phones with working browser Back.
-- [ ] **F2-5 FE** Settings: edit profile, crop and upload avatar with progress, change password, theme (system, light, dark), sign out everywhere.
-- [ ] **F2-6 TEST** API tests for profile, password and signature limits. E2E: change name and theme, reload, both persist.
+- [x] **F2-1 BE** `PATCH /api/users/me` for name, username and about.
+- [x] **F2-2 BE** `POST /api/users/me/password`. Requires the current password and signs out other sessions.
+- [x] **F2-3 BE** Upload module: `POST /api/uploads/signature` returns a short-lived Cloudinary signature limited by folder, type and size. The old avatar is deleted when replaced. *Checked with a real upload.*
+- [x] **F2-4 FE** App shell: navigation, chat list column, conversation column. Single column on phones with working browser Back.
+- [x] **F2-5 FE** Settings: edit profile, crop and upload avatar with progress, change password, theme (system, light, dark), sign out everywhere.
+- [x] **F2-6 TEST** API tests for profile, password and signature limits. E2E: change name and theme, reload, both persist.
 
 **Done when:** profile and avatar changes persist, and the shell works at 375px and 1280px in both themes.
 
 ### F3 People search and chat requests
 
-- [ ] **F3-1 BE** `GET /api/users/search?q=` by username prefix or exact email, rate limited.
-- [ ] **F3-2 BE** Conversation and member models. A unique `directKey` prevents two chats between the same pair, even if both start one at the same moment.
-- [ ] **F3-3 BE** `POST /api/conversations/direct` creates a request with its first message. `POST /api/conversations/:id/accept` and `/decline`. `GET /api/conversations` returns the paged chat list.
-- [ ] **F3-4 BE** Socket server with token check on connect, user and conversation rooms, request events.
-- [ ] **F3-5 FE** New chat dialog with search and keyboard selection. Compose the first message.
-- [ ] **F3-6 FE** Requests screen with accept and decline. Pending state for the sender.
-- [ ] **F3-7 TEST** API tests for duplicates, permissions and the one-message limit. E2E with two browsers: request sent, appears without reload, accepted.
+- [x] **F3-1 BE** `GET /api/users/search?q=` by username prefix or exact email, rate limited.
+- [x] **F3-2 BE** Conversation and member models. A unique `directKey` prevents two chats between the same pair, even if both start one at the same moment.
+- [x] **F3-3 BE** `POST /api/conversations/direct` creates a request with its first message. `POST /api/conversations/:id/accept` and `/decline`. `GET /api/conversations` returns the paged chat list.
+- [x] **F3-4 BE** Socket server with token check on connect, user and conversation rooms, request events.
+- [x] **F3-5 FE** New chat dialog with search and keyboard selection. Compose the first message.
+- [x] **F3-6 FE** Requests screen with accept and decline. Pending state for the sender.
+- [x] **F3-7 TEST** API tests for duplicates, permissions and the one-message limit. E2E with two browsers: request sent, appears without reload, accepted.
 
 **Done when:** two people can find each other and open a chat without refreshing.
 
 ### F4 One-to-one messaging
 
-- [ ] **F4-1 BE** Message model. `POST /api/conversations/:id/messages` assigns `seq` in a transaction and ignores repeats of the same `clientId`.
-- [ ] **F4-2 BE** `GET /api/conversations/:id/messages` with `before` for older pages, and `after` plus `changedSince` for catching up.
-- [ ] **F4-3 BE** Push `message:new`, update the chat list order and preview.
-- [ ] **F4-4 FE** Conversation view: message groups, day dividers, links, line breaks, virtualised list, older messages load without the view jumping.
-- [ ] **F4-5 FE** Composer: Enter sends, Shift+Enter adds a line, grows with text, keeps a draft per chat.
-- [ ] **F4-6 FE** Messages appear at once while sending. Failed ones stay with a Retry button.
-- [ ] **F4-7 FE** Reconnect handling: offline and waking-server notices, then fetch everything missed, including edits.
-- [ ] **F4-8 FE** Unread counts, "new messages" divider, jump to latest, unread count in the tab title.
-- [ ] **F4-9 TEST** API tests for order under parallel sends, repeats and access by non-members. E2E: two browsers chat, one goes offline and catches up.
+- [x] **F4-1 BE** Message model. `POST /api/conversations/:id/messages` assigns `seq` in a transaction and ignores repeats of the same `clientId`.
+- [x] **F4-2 BE** `GET /api/conversations/:id/messages` with `before` for older pages, and `after` plus `changedSince` for catching up.
+- [x] **F4-3 BE** Push `message:new`, update the chat list order and preview.
+- [x] **F4-4 FE** Conversation view: message groups, day dividers, links, line breaks, virtualised list, older messages load without the view jumping.
+- [x] **F4-5 FE** Composer: Enter sends, Shift+Enter adds a line, grows with text, keeps a draft per chat.
+- [x] **F4-6 FE** Messages appear at once while sending. Failed ones stay with a Retry button.
+- [x] **F4-7 FE** Reconnect handling: offline and waking-server notices, then fetch everything missed, including edits.
+- [x] **F4-8 FE** Unread counts, "new messages" divider, jump to latest, unread count in the tab title.
+- [x] **F4-9 TEST** API tests for order under parallel sends, repeats and access by non-members. E2E: two browsers chat, one goes offline and catches up.
 
 **Done when:** messages arrive instantly, in order, exactly once, even after a dropped connection.
 
 ### F5 Presence, typing and receipts
 
-- [ ] **F5-1 BE** Online tracking across several tabs, with a short grace period so a refresh does not show as offline. Save `lastSeenAt`.
-- [ ] **F5-2 BE** Delivered and read events that only ever move forward. Sent to the other members of the chat.
-- [ ] **F5-3 BE** Typing events, throttled and expiring on their own.
-- [ ] **F5-4 FE** "online", "last seen" and "Priya is typing" as text in the header and chat list.
-- [ ] **F5-5 FE** Sent, delivered and read ticks with text for screen readers. Read is sent only when the message is on screen and the tab is focused.
-- [ ] **F5-6 TEST** Socket tests for several tabs and late events. E2E: ticks change from sent to delivered to read.
+- [x] **F5-1 BE** Online tracking across several tabs, with a short grace period so a refresh does not show as offline. Save `lastSeenAt`.
+- [x] **F5-2 BE** Delivered and read events that only ever move forward. Sent to the other members of the chat.
+- [x] **F5-3 BE** Typing events, throttled and expiring on their own.
+- [x] **F5-4 FE** "online", "last seen" and "Priya is typing" as text in the header and chat list.
+- [x] **F5-5 FE** Sent, delivered and read ticks with text for screen readers. Read is sent only when the message is on screen and the tab is focused.
+- [x] **F5-6 TEST** Socket tests for several tabs and late events. E2E: ticks change from sent to delivered to read.
 
 **Done when:** ticks and presence stay correct with two tabs open and after a refresh.
 
 ### F6 Group chats
 
-- [ ] **F6-1 BE** `POST /api/conversations/group`, then rename, photo and description. Admin only.
-- [ ] **F6-2 BE** Add, remove, promote, demote, leave. If the last admin leaves, the longest-standing member becomes admin.
-- [ ] **F6-3 BE** System messages for membership changes. Removed people lose access and their socket leaves the room at once.
-- [ ] **F6-4 BE** `GET /api/messages/:id/receipts` lists who has received and read a message.
-- [ ] **F6-5 FE** Create group flow: pick people, then name and photo.
-- [ ] **F6-6 FE** Group info panel: members, roles, admin actions, leave group.
-- [ ] **F6-7 FE** Sender names in groups, typing with several people, message info view. Ticks turn to read when everyone has read.
-- [ ] **F6-8 TEST** API tests for every role and action. E2E with three browsers: create, chat, remove a member, access ends.
+- [x] **F6-1 BE** `POST /api/conversations/group`, then rename, photo and description. Admin only.
+- [x] **F6-2 BE** Add, remove, promote, demote, leave. If the last admin leaves, the longest-standing member becomes admin.
+- [x] **F6-3 BE** System messages for membership changes. Removed people lose access and their socket leaves the room at once.
+- [x] **F6-4 BE** `GET /api/messages/:id/receipts` lists who has received and read a message.
+- [x] **F6-5 FE** Create group flow: pick people, then name and photo.
+- [x] **F6-6 FE** Group info panel: members, roles, admin actions, leave group.
+- [x] **F6-7 FE** Sender names in groups, typing with several people, message info view. Ticks turn to read when everyone has read.
+- [x] **F6-8 TEST** API tests for every role and action. E2E with three browsers: create, chat, remove a member, access ends.
 
 **Done when:** three people can run a group, and a removed member can no longer read or send.
 
 ### F7 Images and files
 
-- [ ] **F7-1 BE** Attachments on messages. The API checks with Cloudinary that the file exists, belongs to the sender and is within the limits.
-- [ ] **F7-2 BE** Allowed file types list. Scheduled removal of uploads that were never sent.
-- [ ] **F7-3 FE** Attach by button, drag and drop, or paste. Preview with caption before sending.
-- [ ] **F7-4 FE** Upload progress, cancel and retry per file.
-- [ ] **F7-5 FE** Images keep their space while loading, so the list does not jump. Full-screen viewer with keyboard control. File rows with name, size and download.
-- [ ] **F7-6 FE** Shared media and files in the chat info panel.
-- [ ] **F7-7 TEST** API tests with a fake Cloudinary for type, size and ownership. E2E: send an image and a PDF, the other person opens both.
+- [x] **F7-1 BE** Attachments on messages. The API checks with Cloudinary that the file exists, belongs to the sender and is within the limits.
+- [x] **F7-2 BE** Allowed file types list. Scheduled removal of uploads that were never sent.
+- [x] **F7-3 FE** Attach by button, drag and drop, or paste. Preview with caption before sending.
+- [x] **F7-4 FE** Upload progress, cancel and retry per file.
+- [x] **F7-5 FE** Images keep their space while loading, so the list does not jump. Full-screen viewer with keyboard control. File rows with name, size and download.
+- [x] **F7-6 FE** Shared media and files in the chat info panel.
+- [x] **F7-7 TEST** API tests with a fake Cloudinary for type, size and ownership. E2E: send an image and a PDF, the other person opens both.
 
 **Done when:** images and PDFs can be sent, previewed and downloaded on phone and desktop.
 
 ### F8 Message actions
 
-- [ ] **F8-1 BE** Reply, with a short copy of the original that handles a deleted source.
-- [ ] **F8-2 BE** `PATCH` to edit and `DELETE` for me or for everyone. Deleting for everyone also removes the files from Cloudinary, unless a forwarded copy still uses them.
-- [ ] **F8-3 BE** Reactions: one per person per message, changeable. Forward to up to 5 chats.
-- [ ] **F8-4 FE** Action menu on hover, right click, long press and keyboard.
-- [ ] **F8-5 FE** Reply preview in the composer, click a quote to jump to the original, edited label, deleted placeholder.
-- [ ] **F8-6 FE** Reaction picker and list of who reacted. Forward dialog with several chats.
-- [ ] **F8-7 TEST** API tests for time windows and ownership. E2E: reply, react, edit, delete for everyone, seen live by the other person.
+- [x] **F8-1 BE** Reply, with a short copy of the original that handles a deleted source.
+- [x] **F8-2 BE** `PATCH` to edit and `DELETE` for me or for everyone. Deleting for everyone also removes the files from Cloudinary, unless a forwarded copy still uses them.
+- [x] **F8-3 BE** Reactions: one per person per message, changeable. Forward to up to 5 chats.
+- [x] **F8-4 FE** Action menu on hover, right click, long press and keyboard.
+- [x] **F8-5 FE** Reply preview in the composer, click a quote to jump to the original, edited label, deleted placeholder.
+- [x] **F8-6 FE** Reaction picker and list of who reacted. Forward dialog with several chats.
+- [x] **F8-7 TEST** API tests for time windows and ownership. E2E: reply, react, edit, delete for everyone, seen live by the other person.
 
 **Done when:** every action shows up for the other person without a refresh.
 
 ### F9 Landing page
 
-- [ ] **F9-1 FE** Public page at `/` with an actual working piece of the interface, a plain description of what it does, and links to register and to the GitHub repo. Signed-in people go straight to their chats.
-- [ ] **F9-2 FE** A short, honest section on privacy: what is encrypted, what is not, and how AI access will work.
-- [ ] **F9-3 FE** Page title, description, social preview image and favicon.
-- [ ] **F9-4 TEST** E2E: landing to registered account. Lighthouse accessibility and performance check.
+- [x] **F9-1 FE** Public page at `/` with an actual working piece of the interface, a plain description of what it does, and links to register and to the GitHub repo. Signed-in people go straight to their chats.
+- [x] **F9-2 FE** A short, honest section on privacy: what is encrypted, what is not, and how AI access will work.
+- [x] **F9-3 FE** Page title, description, social preview image and favicon.
+- [x] **F9-4 TEST** E2E: landing to registered account. Lighthouse accessibility and performance check.
 
 **Done when:** someone who has never heard of Chatterly understands it and registers, on a phone.
 
 ### F10 v1 release
 
-- [ ] **F10-1 BE** Security review: permissions on every route, rate limits, headers, dependency audit.
-- [ ] **F10-2 FE** Accessibility review: keyboard, screen reader, contrast, touch targets.
-- [ ] **F10-3 FE** Bundle size, route splitting, test with 10,000 messages in one chat.
-- [ ] **F10-4 OPS** Seed script for local development with sample people and chats.
-- [ ] **F10-5 OPS** README with screenshots, architecture diagram, setup steps and trade-offs.
+- [x] **F10-1 BE** Security review: permissions on every route, rate limits, headers, dependency audit.
+- [x] **F10-2 FE** Accessibility review: keyboard, screen reader, contrast, touch targets.
+- [x] **F10-3 FE** Bundle size, route splitting, test with 10,000 messages in one chat.
+- [x] **F10-4 OPS** Seed script for local development with sample people and chats.
+- [x] **F10-5 OPS** README with screenshots, architecture diagram, setup steps and trade-offs.
 - [ ] **F10-6 OPS** Production deploy, full pass on a phone and a laptop, tag `v1.0.0`.
 
 **Done when:** the live link is good enough to put on the resume.
@@ -495,6 +539,7 @@ Considered and left out for now. Move one into a version to schedule it.
 - Push notifications and installable app
 - Pin, mute, archive and starred messages
 - Block and report a person
+- Delete your own account
 - Group calls
 - End-to-end encryption, see D8
 
@@ -504,3 +549,13 @@ Considered and left out for now. Move one into a version to schedule it.
 |---|---|
 | 2026-12-26 | Plan created from the question and answer session |
 | 2026-12-26 | F0 built: API and React skeletons, design tokens, six base components, tests, CI and deployment files |
+| 2026-12-26 | F0-6 done, CI passes on GitHub. F1 built: register, sign in, rotating sessions, sign out everywhere |
+| 2026-12-26 | F1 approved. F2 built: app layout, settings, profile, password change, photo crop and upload |
+| 2026-12-26 | F2 done, photo upload checked with Cloudinary. F3 built: people search, chat requests, chat list, live connection |
+| 2026-12-26 | F3 approved. F4 built: conversations, sending with retry, catch-up after a lost connection, unread counts |
+| 2026-12-26 | F4 approved. F5 built: online and last seen, typing, sent, delivered and read ticks |
+| 2026-12-26 | F5 approved. F6 built: groups with admins, member changes, group info, message info |
+| 2026-12-26 | F6 approved. F7 built: photos and files, upload tray, photo viewer, shared files, cleanup of unsent uploads |
+| 2026-12-26 | F7 approved. F8 built: reply, edit, delete, reactions, forwarding |
+| 2026-12-26 | F8 approved. F9 built: landing page with a working demo, privacy section, link preview, icons, pages loaded in parts. Lighthouse on the local production build: 100 for performance and accessibility, phone and desktop |
+| 2026-12-26 | F9 approved. F10 reviewed. Fixed: a removed member could read the newest message of a group, connections outlived their session, limits followed the address, emails in logs, no content security policy, landmarks and headings on phones. 10,000 messages in one chat: opens in 0.3 seconds, no slow frames |

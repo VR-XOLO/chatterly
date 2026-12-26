@@ -8,6 +8,8 @@ export async function connectDatabase(uri, logger) {
   mongoose.connection.on('error', (err) => logger.error({ err }, 'MongoDB error'));
 
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
+  // Unique indexes guard usernames and emails, so they must exist before the first request.
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
   logger.info({ database: mongoose.connection.name }, 'MongoDB connected');
 }
 

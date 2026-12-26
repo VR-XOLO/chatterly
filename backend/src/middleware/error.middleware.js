@@ -14,6 +14,10 @@ const BODY_ERRORS = {
 function toAppError(err) {
   if (err instanceof AppError) return err;
   if (BODY_ERRORS[err?.type]) return new AppError(...BODY_ERRORS[err.type]);
+  // Other complaints of Express about the request, for example a broken address.
+  if (err?.status >= 400 && err.status < 500) {
+    return new AppError(err.status, 'BAD_REQUEST', 'The request could not be read');
+  }
   return new AppError(500, 'INTERNAL_ERROR', 'Something went wrong on our side');
 }
 

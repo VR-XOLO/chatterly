@@ -6,7 +6,13 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 
 export default defineConfig([
-  globalIgnores(['**/dist/', '**/coverage/', '**/playwright-report/', '**/test-results/']),
+  globalIgnores([
+    '**/.mongo-tmp/',
+    '**/dist/',
+    '**/coverage/',
+    '**/playwright-report/',
+    '**/test-results/',
+  ]),
   {
     files: ['**/*.{js,jsx}'],
     extends: [js.configs.recommended],
@@ -44,6 +50,6 @@ export default defineConfig([
   },
   { files: ['frontend/tests/**'], rules: { 'react-refresh/only-export-components': 'off' } },
   // Code inside page.evaluate() runs in the browser.
-  { files: ['e2e/tests/**'], languageOptions: { globals: globals.browser } },
+  { files: ['e2e/tests/**', 'e2e/scripts/**'], languageOptions: { globals: globals.browser } },
   prettier,
 ]);

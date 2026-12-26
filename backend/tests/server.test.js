@@ -7,7 +7,14 @@ const serverFile = fileURLToPath(new URL('../src/server.js', import.meta.url));
 
 function startServer(env) {
   const child = spawn(process.execPath, [serverFile], {
-    env: { ...process.env, NODE_ENV: 'production', PORT: '0', ...env },
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+      PORT: '0',
+      TRUST_PROXY_HOPS: '1',
+      JWT_ACCESS_SECRET: 'x'.repeat(32),
+      ...env,
+    },
   });
   child.output = '';
   for (const stream of [child.stdout, child.stderr]) {

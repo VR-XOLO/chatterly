@@ -1,0 +1,16 @@
+import { Avatar } from '../../components/Avatar.jsx';
+
+export function PersonSummary({ person, isMe = false }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <Avatar name={person.name} src={person.avatarUrl} />
+      <span className="min-w-0">
+        <span className="block truncate font-semibold">
+          {person.name}
+          {isMe && ' (you)'}
+        </span>
+        <span className="block truncate text-sm text-muted">@{person.username}</span>
+      </span>
+    </span>
+  );
+}

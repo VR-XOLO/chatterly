@@ -29,3 +29,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
 });
+
+// jsdom has no layout, so it cannot scroll either. The message list calls this.
+Element.prototype.scrollBy ??= () => {};

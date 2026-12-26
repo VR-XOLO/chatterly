@@ -4,9 +4,25 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <title>Chatterly</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Chatterly, a chat app for the browser</title>
+    <meta
+      name="description"
+      content="One-to-one and group chats with photos, files, replies and reactions. Try both sides of a conversation before you sign up."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Chatterly" />
+    <meta property="og:title" content="Chatterly, a chat app for the browser" />
+    <meta
+      property="og:description"
+      content="One-to-one and group chats with photos, files, replies and reactions. Try both sides of a conversation before you sign up."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- vite.config.js adds og:url and og:image, which need the full address of the site. -->
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
+      // After a change, tests/headers.test.js says which hash belongs in vercel.json.
       // Runs before the first paint so a dark theme never flashes white.
       // src/lib/theme.js takes over once the app has loaded.
       (function () {

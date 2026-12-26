@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Own ports, so the tests can run while the development servers are open.
 const API_PORT = 4190;
 const WEB_PORT = 4191;
+const FILES_PORT = 4192;
 const isCI = Boolean(process.env.CI);
 
 // Uses the installed Chrome locally. CI downloads Playwright's own Chromium.
@@ -44,7 +45,13 @@ export default defineConfig({
       command: 'npm run start:memory -w backend',
       cwd: '..',
       url: `http://localhost:${API_PORT}/api/health`,
-      env: { PORT: String(API_PORT), NODE_ENV: 'test', LOG_LEVEL: 'warn' },
+      env: {
+        PORT: String(API_PORT),
+        LOCAL_FILES_PORT: String(FILES_PORT),
+        NODE_ENV: 'test',
+        LOG_LEVEL: 'warn',
+        RATE_LIMITS: 'off',
+      },
       timeout: 300_000, // The first run ever downloads MongoDB.
       stdout: 'pipe',
     },
@@ -52,7 +59,10 @@ export default defineConfig({
       command: `npm run build -w frontend && npm run preview -w frontend -- --port ${WEB_PORT}`,
       cwd: '..',
       url: `http://localhost:${WEB_PORT}`,
-      env: { API_PROXY_TARGET: `http://localhost:${API_PORT}` },
+      env: {
+        API_PROXY_TARGET: `http://localhost:${API_PORT}`,
+        FILES_ORIGIN: `http://localhost:${FILES_PORT}`,
+      },
     },
   ],
 });

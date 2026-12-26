@@ -14,17 +14,46 @@ const originList = z
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1));
 
-const schema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().min(0).max(65535).default(4100),
-  MONGODB_URI: z
-    .string({ error: 'is missing' })
-    .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
-  CLIENT_ORIGIN: originList.default(['http://localhost:5180']),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  // Set by Render. Lets the health check say which commit is live.
-  RENDER_GIT_COMMIT: z.string().optional(),
-});
+const schema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(0).max(65535).default(4100),
+    MONGODB_URI: z
+      .string({ error: 'is missing' })
+      .regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
+    CLIENT_ORIGIN: originList.default(['http://localhost:5180']),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    // Signs access tokens. Changing it only forces every client to refresh once.
+    JWT_ACCESS_SECRET: z.string({ error: 'is missing' }).min(32, 'needs at least 32 characters'),
+    // Uploads are switched off while these are empty.
+    CLOUDINARY_CLOUD_NAME: z.string().optional(),
+    CLOUDINARY_API_KEY: z.string().optional(),
+    CLOUDINARY_API_SECRET: z.string().optional(),
+    // How many proxies in front of us to believe when reading the visitor's IP address.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    // The E2E tests register many people from one address, so they switch this off.
+    RATE_LIMITS: z.enum(['on', 'off']).default('on'),
+    // Set by Render. Lets the health check say which commit is live.
+    RENDER_GIT_COMMIT: z.string().optional(),
+  })
+  .refine(
+    (env) =>
+      new Set(
+        [env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_API_KEY, env.CLOUDINARY_API_SECRET].map(Boolean),
+      ).size === 1,
+    { path: ['CLOUDINARY_*'], message: 'fill in all three, or none' },
+  )
+  .refine((env) => env.NODE_ENV !== 'production' || env.RATE_LIMITS === 'on', {
+    path: ['RATE_LIMITS'],
+    message: 'must stay on in production',
+  })
+  // Otherwise all visitors look like one, and share its rate limits.
+  .refine((env) => env.NODE_ENV !== 'production' || env.TRUST_PROXY_HOPS > 0, {
+    path: ['TRUST_PROXY_HOPS'],
+    message: 'must be at least 1 in production, because Render is a proxy',
+  });
 
 export class EnvError extends Error {
   name = 'EnvError';

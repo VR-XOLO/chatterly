@@ -14,13 +14,6 @@ const pass = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 describe('status page', () => {
   beforeEach(() => vi.useFakeTimers());
 
-  it('is where the start page leads for now', async () => {
-    mockFetch(async () => health());
-    const { router } = renderApp('/');
-    await pass(FRAME);
-    expect(router.state.location.pathname).toBe('/status');
-  });
-
   it('shows a working API and database', async () => {
     mockFetch(async () => health());
     renderApp('/status');

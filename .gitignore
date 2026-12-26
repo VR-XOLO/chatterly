@@ -16,3 +16,6 @@ test-results/
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# Throwaway test databases
+backend/.mongo-tmp/

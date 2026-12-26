@@ -1,0 +1,144 @@
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { Avatar } from '../../components/Avatar.jsx';
+import { Button } from '../../components/Button.jsx';
+import { buttonStyles } from '../../components/buttonStyles.js';
+import { cn } from '../../lib/cn.js';
+import { Composer } from '../messages/Composer.jsx';
+import { MessageList } from '../messages/MessageList.jsx';
+import { usePresenceText } from '../presence/usePresenceText.js';
+import { InfoPanel } from './InfoPanel.jsx';
+import { DetailHeader } from '../shell/Columns.jsx';
+import { PageTitle } from '../shell/PageTitle.jsx';
+import { selectTypingText } from '../typing/typingSlice.js';
+import { toastShown } from '../toast/toastSlice.js';
+import {
+  useAcceptRequestMutation,
+  useDeclineRequestMutation,
+  useGetConversationQuery,
+} from './conversationsApi.js';
+import { faceOf, isGroup, pathOf, selectConversation } from './conversationsSlice.js';
+
+function RequestActions({ conversation }) {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [accept, accepting] = useAcceptRequestMutation();
+  const [decline, declining] = useDeclineRequestMutation();
+  const { id, person } = conversation;
+  const isBusy = accepting.isLoading || declining.isLoading;
+
+  const answer = async (action, path) => {
+    const { error } = await action(id);
+    if (error) dispatch(toastShown({ message: error.message, tone: 'error' }));
+    else navigate(path, { replace: true });
+  };
+
+  return (
+    <>
+      {person.about && <p className="mb-2 wrap-anywhere text-muted">{person.about}</p>}
+      <p className="mb-3">
+        {person.name} wants to chat with you. They are not told if you decline.
+      </p>
+      <div className="flex gap-2">
+        <Button
+          variant="primary"
+          disabled={isBusy}
+          loading={accepting.isLoading}
+          loadingText="Accepting"
+          onClick={() => answer(accept, `/chats/${id}`)}
+        >
+          Accept
+        </Button>
+        <Button
+          disabled={isBusy}
+          loading={declining.isLoading}
+          loadingText="Declining"
+          onClick={() => answer(decline, '/requests')}
+        >
+          Decline
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function Footer({ conversation }) {
+  const { status, isRequester, person } = conversation;
+  if (status === 'accepted') return <Composer conversation={conversation} />;
+  return (
+    <div className="shrink-0 border-t border-line p-4 md:px-6">
+      {isRequester ? (
+        <p className="text-muted">Request sent. You can write more once {person.name} accepts.</p>
+      ) : (
+        <RequestActions conversation={conversation} />
+      )}
+    </div>
+  );
+}
+
+/** One chat or request. */
+export function ConversationPane({ id, section }) {
+  const { pathname } = useLocation();
+  const { error, refetch } = useGetConversationQuery(id);
+  const conversation = useSelector((state) => selectConversation(state, id));
+  const presenceText = usePresenceText(conversation ?? {});
+  const typingText = useSelector((state) => selectTypingText(state, id));
+  const back = {
+    backTo: `/${section}`,
+    backLabel: section === 'requests' ? 'Back to requests' : 'Back to chats',
+  };
+
+  if (!conversation) {
+    if (!error) return <DetailHeader title="Loading" {...back} />;
+    const isMissing = [400, 404].includes(error.status);
+    return (
+      <>
+        <DetailHeader title={isMissing ? 'Chat not found' : 'Chat not loaded'} {...back} />
+        <div className="p-4 md:p-6">
+          <p className="mb-3 text-muted">
+            {isMissing ? 'It may have been removed, or the link is wrong.' : error.message}
+          </p>
+          {!isMissing && <Button onClick={refetch}>Try again</Button>}
+        </div>
+      </>
+    );
+  }
+  // For example a request that was accepted in another tab.
+  const path = pathOf(conversation);
+  if (path !== `/${section}/${id}`) return <Navigate to={path} replace />;
+
+  const { name, avatarUrl, username } = faceOf(conversation);
+  const { memberCount, status } = conversation;
+  const inGroup = isGroup(conversation);
+  const isInfoOpen = pathname === `${path}/info`;
+  if (isInfoOpen && status !== 'accepted') return <Navigate to={path} replace />;
+  const about = inGroup
+    ? `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`
+    : (presenceText ?? `@${username}`);
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <PageTitle>{name}</PageTitle>
+      <div
+        className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex', isInfoOpen ? 'hidden' : 'flex')}
+      >
+        <DetailHeader
+          title={name}
+          subtitle={typingText ?? about}
+          image={<Avatar name={name} src={avatarUrl} size="sm" />}
+          action={
+            status === 'accepted' && (
+              <Link to={isInfoOpen ? path : `${path}/info`} className={buttonStyles()}>
+                {inGroup ? 'Group info' : 'Chat info'}
+              </Link>
+            )
+          }
+          {...back}
+        />
+        <MessageList conversation={conversation} canRead={status === 'accepted'} />
+        <Footer conversation={conversation} />
+      </div>
+      {isInfoOpen && <InfoPanel conversation={conversation} closePath={path} />}
+    </div>
+  );
+}

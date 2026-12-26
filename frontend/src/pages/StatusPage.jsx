@@ -31,8 +31,7 @@ export function StatusPage() {
       <title>Status, Chatterly</title>
       <h1 className="text-2xl font-bold">Chatterly</h1>
       <p className="mt-2 text-muted">
-        Sign-in and chats are still being built. This page checks that the app can reach its API and
-        database.
+        This page checks that the app can reach its API and database.
       </p>
 
       <dl aria-live="polite" className="mt-8 divide-y divide-line border-y border-line">
