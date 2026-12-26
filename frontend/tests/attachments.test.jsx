@@ -199,7 +199,9 @@ describe('looking at files', () => {
   it('lists what was shared in the info panel', async () => {
     await open('/chats/c1/info');
     const panel = await screen.findByRole('complementary', { name: 'Chat info' });
-    expect(await within(panel).findByText('PDF, 2 KB, You, 1 Jan', { exact: false })).toBeVisible();
+    // The order of day and month follows the language of the computer.
+    const details = /PDF, 2 KB, You, (1 Jan|Jan 1)/;
+    expect(await within(panel).findByText(details)).toBeVisible();
     await userEvent.click(within(panel).getByAltText('a.png'));
     expect(screen.getByRole('dialog', { name: 'Photo' })).toBeVisible();
   });
