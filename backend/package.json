@@ -7,9 +7,11 @@
     "dev": "node --watch src/server.js",
     "dev:memory": "node --watch scripts/memory-server.js --sample-data",
     "start:memory": "node scripts/memory-server.js",
+    "quality": "node scripts/summaryQuality/run.js",
     "test": "vitest run"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.12.1",
     "cors": "^2.8.6",

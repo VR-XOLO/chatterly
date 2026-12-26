@@ -30,5 +30,12 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// jsdom has no layout, so it cannot scroll either. The message list calls this.
+// jsdom has no layout, so nothing ever changes its size.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+// It cannot scroll either. The message lists call these.
 Element.prototype.scrollBy ??= () => {};
+Element.prototype.scrollTo ??= () => {};

@@ -1,18 +1,30 @@
+import { AI_ID } from '../ai/mention.js';
 import { isSameDay } from '../../lib/format.js';
 
 const GROUP_GAP_MS = 5 * 60_000;
+
+/** Whether the first message after readUpTo is loaded, so that its place in the list is known. */
+export const isGapLoaded = ({ items, hasOlder, readUpTo }) =>
+  !hasOlder || (items[0]?.seq ?? 0) <= readUpTo + 1;
 
 /**
  * Turns messages into what the list draws. readUpTo is the read position from before the
  * new messages, or null when there is nothing to point out.
  */
-export function buildRows({ items, outbox, hasOlder, myId, readUpTo }) {
-  const all = [...items, ...outbox.map((message) => ({ ...message, senderId: myId }))];
+export function buildRows({ items, outbox, replies = [], hasOlder, myId, readUpTo }) {
+  const waiting = outbox.map((message) => ({ ...message, senderId: myId }));
+  const answering = replies.map(({ id, isWaiting, ...reply }) => ({
+    ...{ ...reply, clientId: id, senderId: AI_ID, status: 'answering', isWaiting },
+    createdAt: (waiting.at(-1) ?? items.at(-1))?.createdAt,
+  }));
+  const all = [...items, ...waiting, ...answering];
   const continues = (a, b) =>
     Boolean(a && b) &&
     a.type !== 'system' &&
     b.type !== 'system' &&
     a.senderId === b.senderId &&
+    // Each answer says which question it belongs to.
+    a.senderId !== AI_ID &&
     new Date(b.createdAt) - new Date(a.createdAt) < GROUP_GAP_MS &&
     isSameDay(a.createdAt, b.createdAt);
 
@@ -21,7 +33,7 @@ export function buildRows({ items, outbox, hasOlder, myId, readUpTo }) {
   const visible = all.filter((message) => !message.isHidden);
   const placeOf = new Map(visible.map((message, place) => [message, place]));
 
-  let isUnreadMarked = readUpTo === null;
+  let isUnreadMarked = readUpTo === null || !isGapLoaded({ items, hasOlder, readUpTo });
   return all.map((message) => {
     if (message.isHidden) return { key: message.clientId, isHidden: true, status: 'sent' };
     const place = placeOf.get(message);
@@ -36,6 +48,10 @@ export function buildRows({ items, outbox, hasOlder, myId, readUpTo }) {
       seq: message.seq,
       senderId: message.senderId,
       system: message.system,
+      askedBy: message.askedBy,
+      isAi: message.senderId === AI_ID,
+      aiStatus: message.aiStatus,
+      isWaiting: message.isWaiting,
       text: message.text,
       attachments: message.attachments ?? [],
       reactions: message.reactions ?? [],

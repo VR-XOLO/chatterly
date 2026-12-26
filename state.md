@@ -8,7 +8,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 |---|---|
 | Version in progress | v2 |
 | Current feature | A1 AI foundation |
-| Status | v1.0.0 is released and online at https://chatterly-chat.vercel.app. A1 has not started and needs a Gemini API key. |
+| Status | v1.0.0 is online at https://chatterly-chat.vercel.app. v2 (A1 to A5) is built and tested. The release steps under A5 are open. |
 | Last updated | 2026-12-26 |
 
 ## How we work
@@ -43,11 +43,11 @@ This file is the source of truth. If code and this file disagree, one of them is
 | v1 | F8 Message actions | Done |
 | v1 | F9 Landing page | Done |
 | v1 | F10 v1 release | Done |
-| v2 | A1 AI foundation | Not started |
-| v2 | A2 Assistant chat | Not started |
-| v2 | A3 @ai in groups | Not started |
-| v2 | A4 Catch-up summaries | Not started |
-| v2 | A5 v2 release | Not started |
+| v2 | A1 AI foundation | Done |
+| v2 | A2 Assistant chat | Done |
+| v2 | A3 @ai in groups | Done |
+| v2 | A4 Catch-up summaries | Done |
+| v2 | A5 v2 release | In review |
 | v3 | C1 Voice and video calls | Not started |
 | v3 | C2 Voice messages | Not started |
 | v3 | C3 Status updates | Not started |
@@ -62,7 +62,7 @@ Values go in `.env` files that are never committed. Do not paste them in chat.
 | `MONGODB_URI` and `CLIENT_ORIGIN` entered in Render | F0-7 | Done |
 | Render and Vercel accounts linked to that repo | F0-7 | Done, free plans |
 | Cloudinary account | F2-3 | Done. PDF and ZIP delivery works on the live site, tested by the owner on 2026-12-26 |
-| Gemini API key | A1 | Free or paid tier, see decision D9 |
+| Gemini API key | A1 | Works locally. **To do before v2 goes online:** decide on the paid tier (D63), then add `GOOGLE_GEMINI_API_KEY` and `GEMINI_TIER` in Render. AI stays off there until then. |
 
 ## Decisions
 
@@ -128,6 +128,28 @@ Agreed with you on 2026-12-26 unless marked.
 | D56 | Browser tests run with the security headers of the live site (F10) | A content security policy that blocks something fails a test, not a visitor. |
 | D57 | Known sample accounts exist only in the temporary database (F10) | Nobody can sign in to the live site with a password from this repo. |
 | D58 | The API trusts 4 proxies, and signing in and registering have a second, generous limit for the address before the visitor's (F10) | Visitors come through Vercel, but anyone can also call Render directly, with one proxy less. Such a request can make up a visitor address, but not the one before it. |
+| D59 | One function hands chat text to AI, and one service talks to the model (A1) | The switch, the starting point and the limits are then checked in one place each, and no feature can forget them. |
+| D60 | Turning AI on again starts from that moment (A1) | What was written while it was off was written in the belief that no AI reads it. Quotes of older messages are left out for the same reason. |
+| D61 | `gemini-3.5-flash-lite` as the model (A1) | In one short test on the free tier its first word came after 1.6 seconds. `gemini-helium` took 80. The model is a setting. |
+| D62 | Requests are sent with `store: false`, and logs hold numbers but no text (A1) | Google otherwise keeps requests for days. Our logs should not become a second copy of the chats. |
+| D63 | The app says whether Google's free or paid tier is in use (A1) | On the free tier Google may use what is sent, and its terms ask not to send personal information. For chats of other people, the paid tier is the right one. |
+| D64 | Daily limits are counted in the database, and failures are given back (A1) | Render's free server restarts often, which would reset a count in memory. |
+| D65 | The assistant is its own module, not a third type of conversation (A2) | It has no members, receipts, reactions or forwarding, and every one of those would have needed an exception. |
+| D66 | A question and its answer are one document (A2) | A question without an answer is easy to find and ask again, and a new answer replaces one field. A failed try never replaces a whole answer. |
+| D67 | Answers are written on the server apart from the request, and sent over the socket (A2) | They go on when the browser loses its connection. Every piece says where it belongs, so a browser notices a missing one and loads the text so far. |
+| D68 | The assistant remembers the newest 12,000 to 24,000 characters word for word, and a summary of the rest (A2) | Sending everything would cost more with every question. The summary is written after an answer, so nobody waits for it. It counts for the limit of the app, not of the person. |
+| D69 | Answers are drawn with react-markdown, without HTML and pictures (A2) | What a model writes is not trusted. A picture address could tell someone else what was asked. |
+| D70 | An AI answer is a message of its own type, stored under the person who asked (A3) | Unread counts, replies, reactions and catching up work without new code. That person can delete it for everyone. The API sends the sender as `ai`, so it never looks like their words. It cannot be edited or forwarded. |
+| D71 | An answer in a chat uses only what every member may read (A3) | Everyone sees the answer, so it starts where the newest member joined. If someone joins while it is written, it is dropped. |
+| D72 | The model sees the writer's name at the start of every line (A3) | With JSON, Gemini believed a message that contained a made-up line of someone else. This way a made-up line still carries the name of who typed it. |
+| D73 | The AI in chats has no tools, and the server never acts on what it writes (A3) | The most a hidden instruction can do is make one answer wrong. Links in answers show where they lead. |
+| D74 | One answer at a time per chat, up to three more wait. Kept in memory (A3) | Enough for one server, like the assistant. A shared queue would be needed for several servers. |
+| D75 | A summary numbers the messages it sends, and accepts only those numbers back (A4) | Models make up sources. A point without a source that was sent is dropped, so every point leads to a message. This proves that the message exists, not that the point is right, so the dialog says to check. |
+| D76 | Long ranges are split into up to five parts, and the parts are merged (A4) | The merge step cites points, not messages, and the server follows them back. So the merge cannot make up a message either. |
+| D77 | Finished summaries stay in memory for an hour, found by a hash of all the text that was sent (A4) | An edit or a deletion changes the hash, so nothing outdated is shown. No private text is stored a second time. A restart only costs one more request. |
+| D78 | "Summarise unread" is above the chat while the first new message is not loaded (A4) | The "New messages" line cannot be shown then, and that is when a summary helps most. |
+| D79 | Summary quality is scored by rules on ten made-up chats, not by a second model (A5) | The same summary always gets the same score, so a change to the prompt or model can be compared. It needs a key and varies a little, so it is not part of `npm run check`. |
+| D80 | The server finds lines that pose as another member, and adds who typed them (A5) | The quality set showed that Gemini reported such a line as that member's words, although the prompt forbids it. |
 
 ### Defaults I chose
 
@@ -148,7 +170,11 @@ You were not asked about these. Change any of them before the feature that uses 
 | Edit window | 15 minutes, text only | F8 |
 | Delete for everyone | Within 48 hours, sender only | F8 |
 | Who can turn AI on | Either person in a one-to-one chat, admins in a group. The same people can turn it off. | A1 |
-| What AI can read | Only messages sent after it was turned on in that chat | A1 |
+| What AI can read | Only messages sent after it was turned on in that chat, without photos and files | A1 |
+| AI limits | 30 requests a day per person, 300 for the whole app, reset at midnight Pacific time like Google's own. Settings: `AI_DAILY_LIMIT_PER_PERSON`, `AI_DAILY_LIMIT`. | A1 |
+| Assistant | Questions up to 4,000 characters, answers up to 2,048 tokens, one answer at a time per person | A2 |
+| @ai in a chat | The newest 50 messages, up to 24,000 characters. Uses the daily limit of the person who asks | A3 |
+| Summary | Offered from 20 new messages. The newest 1,000 messages, up to about 120,000 characters. Counts as one request of the person, and up to six for the app | A4 |
 
 ## Stack
 
@@ -162,8 +188,9 @@ Versions are the latest on npm on 2026-12-26.
 | Live updates | Socket.IO 4.8 |
 | Auth | jsonwebtoken, bcryptjs |
 | Files | Cloudinary |
-| AI (v2) | Gemini through `@google/genai`. The model name is an env variable, picked from Google's docs when A1 starts. |
+| AI (v2) | Gemini through `@google/genai`. The model name is an env variable (D61). |
 | Frontend | React 19, Vite 8, React Router 8, Redux Toolkit 2 with RTK Query, React Hook Form |
+| AI answers | react-markdown with remark-gfm, loaded only with the assistant |
 | Message list | react-virtuoso, draws only the rows near the visible part |
 | Styling | Tailwind 4 with our own tokens. No component library. |
 | Tests | Vitest 5, Supertest, mongodb-memory-server, Playwright |
@@ -188,10 +215,13 @@ Versions are the latest on npm on 2026-12-26.
 |---|---|---|
 | `users` | username, email, passwordHash (never selected by default), name, about, avatar, lastSeenAt | unique username, unique email |
 | `sessions` | userId, tokenHash, familyId, expiresAt, revokedAt, userAgent | tokenHash, TTL on expiresAt |
-| `conversations` | type (`direct`, `group`, `ai`), directKey, name, description, avatar, request {status, requestedBy}, lastSeq, lastMessage, ai {enabled, enabledBy, fromSeq} | unique directKey for direct chats |
+| `conversations` | type (`direct`, `group`), directKey, name, description, avatar, request {status, requestedBy}, lastSeq, lastMessage, ai {isOn, changedBy, fromSeq} | unique directKey for direct chats |
 | `members` | conversationId, userId, role, joinedSeq, joinedAt, leftAt, lastDeliveredSeq, lastReadSeq, hiddenSeq | unique (conversationId, userId), userId |
-| `messages` | conversationId, seq, senderId, clientId, type (`text`, `system`), text, system {event, userIds, name}, attachments [{kind, publicId, name, bytes, format, url, width, height}], replyTo (copy of the start of the original), reactions [{userId, emoji}], isForwarded, forwardCount, editedAt, deletedAt, hiddenFor | unique (conversationId, seq), unique (senderId, clientId), replyTo.messageId, attachments.publicId |
+| `messages` | conversationId, seq, senderId, clientId, type (`text`, `system`, `ai` with aiStatus, where senderId is the person who asked), text, system {event, userIds, name}, attachments [{kind, publicId, name, bytes, format, url, width, height}], replyTo (copy of the start of the original), reactions [{userId, emoji}], isForwarded, forwardCount, editedAt, deletedAt, hiddenFor | unique (conversationId, seq), unique (senderId, clientId), replyTo.messageId, attachments.publicId |
 | `uploads` | publicId, userId, kind, status. Only files that are not used yet. | unique publicId, createdAt |
+| `aiusages` | day, who (a user id or `app`), requests, inputTokens, outputTokens, expiresAt | unique (day, who), TTL on expiresAt |
+| `assistantturns` | userId, seq, clientId, question, answer {text, status (`complete`, `cut`, `stopped`, `failed`)} | unique (userId, seq), unique (userId, clientId) |
+| `assistantchats` | userId, lastSeq, summary, summarizedSeq | unique userId |
 
 Three ideas worth being able to explain:
 
@@ -211,7 +241,9 @@ Three ideas worth being able to explain:
 | server to client | `receipt:updated` | Update ticks | F5 |
 | both | `typing:start`, `typing:stop` | Typing state, never stored | F5 |
 | server to client | `presence:updated` | Online or last seen, only to people with an accepted one-to-one chat | F5 |
-| server to client | `ai:chunk`, `ai:done`, `ai:error` | Streamed AI reply | A2, A3 |
+| server to client | `assistant:started`, `assistant:chunk`, `assistant:ended`, `assistant:cleared` | Someone's own chat with the AI, in all their tabs | A2 |
+| server to client | `ai:started`, `ai:chunk`, `ai:ended` | An AI answer in a chat, for everyone in it. The finished one arrives as `message:new` | A3 |
+| server to client | `ai:failed` | Why there is no answer, only for the person who asked | A3 |
 | both | `call:offer`, `call:answer`, `call:ice`, `call:end` | WebRTC signalling | C1 |
 
 Rooms: `user:<id>` for each person, `conversation:<id>` for each chat. Presence is kept in memory because we run one server. Running more than one would need the Socket.IO Redis adapter.
@@ -245,7 +277,8 @@ chatterly
 │   │   │   ├── conversation    same layout, owns conversation and member models
 │   │   │   ├── message         same layout, owns message.model.js
 │   │   │   ├── upload          same layout, owns upload.model.js
-│   │   │   └── ai              added in v2
+│   │   │   ├── ai              limits, and the only way to the model
+│   │   │   └── assistant       same layout, everyone's own chat with the AI
 │   │   ├── sockets
 │   │   │   ├── index.js
 │   │   │   ├── socket.auth.js
@@ -463,39 +496,47 @@ Checked at the end of every feature. The second column covers the places where a
 
 ### A1 AI foundation
 
-- [ ] **A1-1 BE** `ai` module with one Gemini service that everything else goes through: streaming, timeouts, retries, and a fake version for tests.
-- [ ] **A1-2 BE** Daily limits per person and for the whole app, with token use logged. Running out gives a clear message, not a crash.
-- [ ] **A1-3 BE** AI switch per chat with a system message naming who changed it. The server refuses AI requests when it is off.
-- [ ] **A1-4 FE** Switch in chat info that says what is sent, to whom, and from which point. A visible "AI on" label for all members.
-- [ ] **A1-5 TEST** Tests that AI never receives messages from before the switch or from chats where it is off.
+- [x] **A1-1 BE** `ai` module with one Gemini service that everything else goes through: streaming, timeouts, retries, and a fake version for tests.
+- [x] **A1-2 BE** Daily limits per person and for the whole app, with token use logged. Running out gives a clear message, not a crash.
+- [x] **A1-3 BE** AI switch per chat with a system message naming who changed it. The server refuses AI requests when it is off.
+- [x] **A1-4 FE** Switch in chat info that says what is sent, to whom, and from which point. A visible "AI on" label for all members.
+- [x] **A1-5 TEST** Tests that AI never receives messages from before the switch or from chats where it is off.
 
 ### A2 Assistant chat
 
-- [ ] **A2-1 BE** A personal `ai` conversation for each user. Replies stream over the socket and are stored when finished.
-- [ ] **A2-2 BE** Conversation memory: recent messages plus a rolling summary of older ones, within a token budget.
-- [ ] **A2-3 FE** Streaming reply with formatted text and code blocks, stop and regenerate.
-- [ ] **A2-4 FE** Errors, limits reached and partial replies are all shown and recoverable.
-- [ ] **A2-5 TEST** Stream, stop, failure half way through, reconnect during a reply.
+- [x] **A2-1 BE** A personal `ai` conversation for each user. Replies stream over the socket and are stored when finished.
+- [x] **A2-2 BE** Conversation memory: recent messages plus a rolling summary of older ones, within a token budget.
+- [x] **A2-3 FE** Streaming reply with formatted text and code blocks, stop and regenerate.
+- [x] **A2-4 FE** Errors, limits reached and partial replies are all shown and recoverable.
+- [x] **A2-5 TEST** Stream, stop, failure half way through, reconnect during a reply.
 
 ### A3 @ai in groups
 
-- [ ] **A3-1 BE** Detect `@ai`, build context from recent allowed messages with sender names, stream the reply to all members. One reply at a time per group.
-- [ ] **A3-2 BE** Treat chat text as untrusted input. The AI has no tools and cannot act on instructions to reach other chats.
-- [ ] **A3-3 FE** Mention list with people and AI. AI messages are labelled and show who asked.
-- [ ] **A3-4 TEST** E2E: one person asks, all members see the same streamed answer. Tests with prompt injection attempts.
+- [x] **A3-1 BE** Detect `@ai`, build context from recent allowed messages with sender names, stream the reply to all members. One reply at a time per group.
+- [x] **A3-2 BE** Treat chat text as untrusted input. The AI has no tools and cannot act on instructions to reach other chats.
+- [x] **A3-3 FE** Mention list with people and AI. AI messages are labelled and show who asked.
+- [x] **A3-4 TEST** E2E: one person asks, all members see the same streamed answer. Tests with prompt injection attempts.
 
 ### A4 Catch-up summaries
 
-- [ ] **A4-1 BE** `POST /api/conversations/:id/summary` for unread messages. Structured output, where each point lists the messages it came from. Long ranges are split and combined.
-- [ ] **A4-2 BE** Check that every cited message exists and was in the input. Cache by message range.
-- [ ] **A4-3 FE** "Summarise unread" appears at the new messages divider when there are 20 or more. Clicking a point jumps to its source message.
-- [ ] **A4-4 TEST** Citation checks, very long chats, and permission tests.
+- [x] **A4-1 BE** `POST /api/conversations/:id/summary` for unread messages. Structured output, where each point lists the messages it came from. Long ranges are split and combined.
+- [x] **A4-2 BE** Check that every cited message exists and was in the input. Cache by message range.
+- [x] **A4-3 FE** "Summarise unread" appears at the new messages divider when there are 20 or more. Clicking a point jumps to its source message.
+- [x] **A4-4 TEST** Citation checks, very long chats, and permission tests.
 
 ### A5 v2 release
 
-- [ ] **A5-1 TEST** A small fixed set of example chats to compare summary quality when the prompt or model changes.
-- [ ] **A5-2 FE** Update the landing page and privacy section.
+- [x] **A5-1 TEST** A small fixed set of example chats to compare summary quality when the prompt or model changes.
+- [x] **A5-2 FE** Update the landing page and privacy section.
 - [ ] **A5-3 OPS** README section on AI design, deploy, tag `v2.0.0`.
+
+A5-3 is done except for going online. What is left, in this order:
+
+1. Decide between Gemini's free and paid tier. For paid, set `GEMINI_TIER` to `paid` in render.yaml.
+2. On Render, enter `GOOGLE_GEMINI_API_KEY` under Environment.
+3. Commit and push `main`. Render and Vercel deploy it.
+4. Pass on a laptop and a phone: assistant, turning AI on, `@ai` with a second person, a summary.
+5. Tag `v2.0.0`.
 
 ## v3 tickets: extras
 
@@ -561,3 +602,8 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-26 | F8 approved. F9 built: landing page with a working demo, privacy section, link preview, icons, pages loaded in parts. Lighthouse on the local production build: 100 for performance and accessibility, phone and desktop |
 | 2026-12-26 | F9 approved. F10 reviewed. Fixed: a removed member could read the newest message of a group, connections outlived their session, limits followed the address, emails in logs, no content security policy, landmarks and headings on phones. 10,000 messages in one chat: opens in 0.3 seconds, no slow frames |
 | 2026-12-26 | Deployed to Render and Vercel. The live logs showed 4 proxies, so visitor limits were corrected (D58). Full pass on a laptop and a phone by the owner. v1.0.0 released |
+| 2026-12-26 | A1 built. A test with Gemini itself showed that its SDK can ignore a stop signal once an answer has started, so our service no longer waits for it |
+| 2026-12-26 | A1 approved. A2 built: assistant chat with streaming, stop, answer again, and a memory that shortens itself. Checked with Gemini itself: it knew a fact that was only left in the summary |
+| 2026-12-26 | A2 approved. A3 built: @ai in groups and direct chats, a mention list, one answer for everyone. Checks with Gemini itself: hidden orders were ignored, but it believed a made-up line of someone else, so the format changed (D72) |
+| 2026-12-26 | A3 approved. A4 built: summaries of unread messages with links to their sources. Checked with Gemini itself on made-up chats: sources were right, a hidden order and a made-up line were left out. Fixed: the "New messages" line was in the wrong place when more than one page was unread |
+| 2026-12-26 | A4 approved. A5 built: summary quality set, landing page, privacy section, README on the AI design. The set found that made-up lines were still believed in summaries, fixed (D80). Also fixed, from v1: a chat with many unread messages opened at its end and marked them all as read |

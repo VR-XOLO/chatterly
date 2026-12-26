@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
 import { Avatar } from '../../components/Avatar.jsx';
 import { buttonStyles } from '../../components/buttonStyles.js';
+import { AiSettings } from '../ai/AiSettings.jsx';
 import { SharedFiles } from '../attachments/SharedFiles.jsx';
 import { GroupInfo } from '../groups/GroupInfo.jsx';
 import { isGroup } from './conversationsSlice.js';
@@ -17,6 +18,7 @@ function PersonInfo({ conversation }) {
         <p className="text-muted">@{username}</p>
         {about && <p className="mt-2 wrap-anywhere">{about}</p>}
       </section>
+      <AiSettings conversation={conversation} />
       <SharedFiles conversation={conversation} myId={myId} />
     </>
   );

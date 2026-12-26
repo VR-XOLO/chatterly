@@ -6,6 +6,7 @@ import { Button } from '../../components/Button.jsx';
 import { cn } from '../../lib/cn.js';
 import { formatListTime } from '../../lib/format.js';
 import { summarize } from '../../lib/files.js';
+import { AI_ID } from '../ai/mention.js';
 import { Receipt } from '../messages/Receipt.jsx';
 import { receiptOf } from '../messages/receiptOf.js';
 import { usePresenceText } from '../presence/usePresenceText.js';
@@ -31,7 +32,7 @@ function Preview({ conversation }) {
       </>
     );
   }
-  return isGroup(conversation)
+  return isGroup(conversation) || lastMessage.senderId === AI_ID
     ? `${nameOf(lastMessage.senderId)}: ${summarize(lastMessage)}`
     : summarize(lastMessage);
 }

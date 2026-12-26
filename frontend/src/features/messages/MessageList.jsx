@@ -5,18 +5,22 @@ import { Button } from '../../components/Button.jsx';
 import { WakingNotice } from '../../components/WakingNotice.jsx';
 import { useWindowFocus } from '../../lib/hooks.js';
 import { summarize } from '../../lib/files.js';
+import { SummaryDialog } from '../ai/SummaryDialog.jsx';
 import { isGroup } from '../conversations/conversationsSlice.js';
 import { systemText } from '../groups/systemText.js';
 import { useNames } from '../groups/useNames.js';
 import { toastShown } from '../toast/toastSlice.js';
 import { ConversationPhotos } from './ConversationPhotos.jsx';
 import { MessageInfoDialog } from './MessageInfoDialog.jsx';
-import { loadOlder, openConversation, reach, read, retry } from './messageActions.js';
+import { loadOlder, openConversation, reach, read, retry, stopReply } from './messageActions.js';
 import { MessageRow } from './MessageRow.jsx';
 import { receiptOf } from './receiptOf.js';
 import { messagesActions, selectMessages } from './messagesSlice.js';
 import { useMessageActions } from './useMessageActions.jsx';
-import { buildRows } from './rows.js';
+import { buildRows, isGapLoaded } from './rows.js';
+
+/** With fewer, reading them is as quick. */
+const MIN_TO_SUMMARIZE = 20;
 
 function ListStart({ context: { hasOlder, older, onLoadOlder } }) {
   if (!hasOlder) return <div className="h-3" />;
@@ -34,13 +38,15 @@ function LoadedMessages({ conversation, entry, canRead }) {
   const dispatch = useDispatch();
   const list = useRef(null);
   const myId = useSelector((state) => state.session.user.id);
-  const { id, lastSeq, lastReadSeq } = conversation;
+  const { id, lastSeq, lastReadSeq, role } = conversation;
   const nameOf = useNames(conversation);
   const inGroup = isGroup(conversation);
   const whoIs = (userId) => (userId === myId ? 'You' : nameOf(userId));
   const [infoFor, setInfoFor] = useState(null);
   const [openPhoto, setOpenPhoto] = useState(null);
-  const { items, outbox, hasOlder, older } = entry;
+  const { items, outbox, replies, hasOlder, older } = entry;
+  const canStop = ({ status, askedBy }) =>
+    status === 'answering' && (askedBy === myId || role === 'admin');
   const actions = useMessageActions({ conversation, items, myId, nameOf });
   const [highlighted, setHighlighted] = useState(null);
 
@@ -67,7 +73,8 @@ function LoadedMessages({ conversation, entry, canRead }) {
   const [openedAtSeq] = useState(newestSeq);
 
   // Where "New messages" goes. It stays after reading, and moves when more arrives unseen.
-  const [readUpTo, setReadUpTo] = useState(null);
+  // Set from the first moment, because the list decides where to start only once.
+  const [readUpTo, setReadUpTo] = useState(canRead && hasUnread ? lastReadSeq : null);
   if (canRead && hasUnread && !isReading && readUpTo !== lastReadSeq) setReadUpTo(lastReadSeq);
   if (outbox.length > 0 && !hasUnread && readUpTo !== null) setReadUpTo(null);
 
@@ -75,15 +82,17 @@ function LoadedMessages({ conversation, entry, canRead }) {
     if (isReading && hasUnread) dispatch(read(id, newestSeq));
   }, [dispatch, id, isReading, hasUnread, newestSeq]);
 
-  // A reaction or an edit can make the last message taller. Stay at the end if it was visible.
-  const lastChange = items.at(-1)?.updatedAt;
+  // A reaction, an edit or more words of an answer can make the last message taller. Stay at the
+  // end if it was visible.
+  const answered = replies.reduce((sum, { text }) => sum + text.length, 0);
+  const lastChange = `${items.at(-1)?.updatedAt} ${answered}`;
   useEffect(() => {
     list.current?.autoscrollToBottom();
   }, [lastChange]);
 
   const rows = useMemo(
-    () => buildRows({ items, outbox, hasOlder, myId, readUpTo }),
-    [items, outbox, hasOlder, myId, readUpTo],
+    () => buildRows({ items, outbox, replies, hasOlder, myId, readUpTo }),
+    [items, outbox, replies, hasOlder, myId, readUpTo],
   );
   const [startAt] = useState(() => {
     const unread = rows.findIndex((row) => row.isFirstUnread);
@@ -95,10 +104,26 @@ function LoadedMessages({ conversation, entry, canRead }) {
   });
   const unreadCount = lastSeq - lastReadSeq;
 
+  const [summaryRange, setSummaryRange] = useState(null);
+  const newCount = readUpTo === null ? 0 : newestSeq - readUpTo;
+  const askForSummary =
+    conversation.isAiOn && newCount >= MIN_TO_SUMMARIZE
+      ? () => setSummaryRange({ after: readUpTo, upTo: newestSeq })
+      : undefined;
+  // It belongs to the "New messages" line. When that is further back than what is loaded, a
+  // summary helps most, so it is offered above the list.
+
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {askForSummary && !isGapLoaded({ items, hasOlder, readUpTo }) && (
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1.5 md:px-6">
+          <p className="text-sm text-muted">{newCount} new messages</p>
+          <Button onClick={askForSummary}>Summarise unread</Button>
+        </div>
+      )}
       <Virtuoso
         ref={list}
+        className="min-h-0 flex-1"
         role="region"
         aria-label="Messages"
         data={rows}
@@ -116,7 +141,7 @@ function LoadedMessages({ conversation, entry, canRead }) {
         atBottomThreshold={40}
         atBottomStateChange={setAtBottom}
         startReached={() => older !== 'failed' && dispatch(loadOlder(id))}
-        followOutput={(wasAtBottom) => wasAtBottom || rows.at(-1)?.status !== 'sent'}
+        followOutput={(wasAtBottom) => wasAtBottom || outbox.length > 0}
         itemContent={(_index, row) => (
           <MessageRow
             row={row}
@@ -131,6 +156,8 @@ function LoadedMessages({ conversation, entry, canRead }) {
             onJump={jumpTo}
             quotedName={row.replyTo && whoIs(row.replyTo.senderId)}
             isHighlighted={row.seq !== undefined && row.seq === highlighted}
+            onSummarize={row.isFirstUnread ? askForSummary : undefined}
+            onStop={canStop(row) ? () => dispatch(stopReply(id, row.key)) : undefined}
             onRetry={() => dispatch(retry(id))}
             onRemove={(clientId) => dispatch(messagesActions.unsentRemoved({ id, clientId }))}
           />
@@ -151,6 +178,18 @@ function LoadedMessages({ conversation, entry, canRead }) {
             : `${nameOf(newestReceived.senderId)}: ${summarize(newestReceived)}`)}
       </p>
       {actions.elements}
+      {summaryRange && (
+        <SummaryDialog
+          id={id}
+          range={summaryRange}
+          whoIs={whoIs}
+          onClose={() => setSummaryRange(null)}
+          onJump={(seq) => {
+            setSummaryRange(null);
+            jumpTo(seq);
+          }}
+        />
+      )}
       {openPhoto && (
         <ConversationPhotos
           messages={items}

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { ANSWER_STATUSES } from '../../ai/services/answer.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -28,6 +29,7 @@ const quoteSchema = new mongoose.Schema(
     text: { type: String, default: '' },
     attachments: { type: [Object], default: undefined },
     isDeleted: Boolean,
+    isAi: Boolean,
   },
   { _id: false },
 );
@@ -37,10 +39,11 @@ const messageSchema = new mongoose.Schema(
     conversationId: { type: ObjectId, ref: 'Conversation', required: true },
     // Position in the conversation. Decides the order, never the clock.
     seq: { type: Number, required: true },
+    // For an answer of the AI, the person who asked.
     senderId: { type: ObjectId, ref: 'User', required: true },
     // Made by the browser before sending, so a repeated request is recognised.
     clientId: { type: String, required: true },
-    type: { type: String, enum: ['text', 'system'], default: 'text' },
+    type: { type: String, enum: ['text', 'system', 'ai'], default: 'text' },
     text: {
       type: String,
       default: '',
@@ -50,6 +53,8 @@ const messageSchema = new mongoose.Schema(
     },
     attachments: [attachmentSchema],
     replyTo: quoteSchema,
+    // Only for answers of the AI.
+    aiStatus: { type: String, enum: ANSWER_STATUSES },
     // One per person, in the order they came.
     reactions: [
       new mongoose.Schema(

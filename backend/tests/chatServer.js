@@ -6,9 +6,9 @@ import request from 'supertest';
 import { createTestApp, createTestRealtime } from './helpers.js';
 
 /** A listening server with sockets, and people who can use it. */
-export async function startChatServer({ storage = null, ...options } = {}) {
+export async function startChatServer({ storage = null, model = null, ...options } = {}) {
   const realtime = createTestRealtime(options);
-  const app = createTestApp({}, storage, realtime);
+  const app = createTestApp({}, storage, realtime, model);
   const server = createServer(app);
   const sockets = [];
   realtime.attach(server);
@@ -68,8 +68,19 @@ export async function startChatServer({ storage = null, ...options } = {}) {
 
   async function stop() {
     sockets.forEach((socket) => socket.close());
+    await app.locals.stopAnswers();
     await realtime.close();
-    const names = ['users', 'sessions', 'conversations', 'members', 'messages', 'uploads'];
+    const names = [
+      'users',
+      'sessions',
+      'conversations',
+      'members',
+      'messages',
+      'uploads',
+      'aiusages',
+      'assistantchats',
+      'assistantturns',
+    ];
     await Promise.all(names.map((name) => mongoose.connection.collection(name).deleteMany({})));
   }
 

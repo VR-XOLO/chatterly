@@ -124,6 +124,7 @@ export function ConversationPane({ id, section }) {
       >
         <DetailHeader
           title={name}
+          note={conversation.isAiOn && 'AI on'}
           subtitle={typingText ?? about}
           image={<Avatar name={name} src={avatarUrl} size="sm" />}
           action={

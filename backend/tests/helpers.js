@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { inject } from 'vitest';
@@ -17,12 +18,18 @@ export const testEnv = parseEnv({
 export const createTestRealtime = (options) =>
   createRealtime({ env: testEnv, logger: createLogger(testEnv), ...options });
 
-export const createTestApp = (env = {}, storage = null, realtime = createTestRealtime()) =>
+export const createTestApp = (
+  env = {},
+  storage = null,
+  realtime = createTestRealtime(),
+  model = null,
+) =>
   createApp({
     realtime,
     env: { ...testEnv, ...env },
     logger: createLogger(testEnv),
     storage,
+    model,
   });
 
 /** Every test file gets its own database, so files can run at the same time. */
@@ -35,3 +42,6 @@ export async function dropTestDatabase() {
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
 }
+
+/** Waits until the check passes. The one second of vi.waitFor is too short on a busy machine. */
+export const until = (check) => vi.waitFor(check, { timeout: 10_000 });

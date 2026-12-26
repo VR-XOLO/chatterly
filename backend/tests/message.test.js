@@ -155,7 +155,11 @@ describe('history', () => {
 
   it('says so when too much was missed', async () => {
     await addHistory(202);
-    expect(await messages(omar, '?after=1')).toEqual({ messages: [], isComplete: false });
+    expect(await messages(omar, '?after=1')).toEqual({
+      messages: [],
+      isComplete: false,
+      aiReplies: [],
+    });
     expect((await messages(omar, '?after=3')).messages).toHaveLength(200);
   });
 });

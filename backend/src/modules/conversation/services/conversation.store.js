@@ -33,6 +33,7 @@ export async function findForMember(id, userId) {
 /**
  * Raises seq and stores the message together, so there are no gaps and no doubles. Because
  * every change to a chat goes through here, two changes at once cannot both see the old state.
+ * With an aiStatus it is an answer of the AI, and senderId is the person who asked.
  */
 export async function addMessage({
   conversationId,
@@ -43,6 +44,7 @@ export async function addMessage({
   replyTo,
   isForwarded,
   system,
+  aiStatus,
   session,
 }) {
   const { lastSeq: seq } = await Conversation.findByIdAndUpdate(
@@ -50,21 +52,27 @@ export async function addMessage({
     { $inc: { lastSeq: 1 } },
     { session, returnDocument: 'after' },
   );
-  const content = system
-    ? { type: 'system', system }
-    : { type: 'text', text, attachments, replyTo, isForwarded };
+  const type = (system && 'system') || (aiStatus && 'ai') || 'text';
+  const content = {
+    system: { type, system },
+    ai: { type, text, replyTo, aiStatus },
+    text: { type, text, attachments, replyTo, isForwarded },
+  }[type];
   const message = await insertMessage(
     { conversationId, seq, senderId, clientId, ...content },
     session,
   );
-  await Member.updateOne(
-    { conversationId, userId: senderId },
-    { $max: { lastReadSeq: seq, lastDeliveredSeq: seq } },
-    { session },
-  );
+  // Whoever writes has read the chat. That says nothing about someone the AI answers.
+  if (type !== 'ai') {
+    await Member.updateOne(
+      { conversationId, userId: senderId },
+      { $max: { lastReadSeq: seq, lastDeliveredSeq: seq } },
+      { session },
+    );
+  }
   const { createdAt } = message;
   const preview = {
-    type: content.type,
+    type,
     text: toPreview(text),
     attachments: toFileNames(attachments),
     system,

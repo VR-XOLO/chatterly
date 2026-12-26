@@ -1,12 +1,18 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useParams } from 'react-router';
 import { Button } from '../components/Button.jsx';
+import { AssistantRow } from '../features/assistant/AssistantRow.jsx';
 import { ConversationList } from '../features/conversations/ConversationList.jsx';
 import { ConversationPane } from '../features/conversations/ConversationPane.jsx';
 import { NewGroupDialog } from '../features/groups/NewGroupDialog.jsx';
 import { NewChatDialog } from '../features/people/NewChatDialog.jsx';
 import { PageTitle } from '../features/shell/PageTitle.jsx';
 import { Columns } from '../features/shell/Columns.jsx';
+
+// Brings the Markdown reader, which nothing else needs.
+const AssistantPane = lazy(async () => ({
+  default: (await import('../features/assistant/AssistantPane.jsx')).AssistantPane,
+}));
 
 const SECTIONS = {
   chats: {
@@ -27,6 +33,7 @@ export function ChatsPage({ section }) {
   const [adding, setAdding] = useState(null);
   const close = () => setAdding(null);
   const { title, empty, nothingPicked } = SECTIONS[section];
+  const isAssistant = section === 'chats' && id === 'assistant';
 
   return (
     <>
@@ -34,11 +41,20 @@ export function ChatsPage({ section }) {
         title={title}
         isDetailOpen={Boolean(id)}
         action={section === 'chats' && <Button onClick={() => setAdding('chat')}>New chat</Button>}
-        list={<ConversationList key={section} filter={section} empty={empty} />}
+        list={
+          <>
+            {section === 'chats' && <AssistantRow />}
+            <ConversationList key={section} filter={section} empty={empty} />
+          </>
+        }
       >
-        {id ? (
-          <ConversationPane key={id} id={id} section={section} />
-        ) : (
+        {isAssistant && (
+          <Suspense fallback={<p className="p-4 text-muted md:p-6">Loading</p>}>
+            <AssistantPane />
+          </Suspense>
+        )}
+        {!isAssistant && id && <ConversationPane key={id} id={id} section={section} />}
+        {!id && (
           <>
             <PageTitle>{title}</PageTitle>
             <p className="m-auto p-6 text-muted">{nothingPicked}</p>

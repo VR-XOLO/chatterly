@@ -1,7 +1,7 @@
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' });
 
 /**
- * Writes out what happened in a group, from the reader's side. "You" comes first, as in
+ * Writes out what happened in a chat, from the reader's side. "You" comes first, as in
  * "Omar added you and Lena".
  */
 export function systemText({ senderId, system }, { myId, nameOf }) {
@@ -34,8 +34,12 @@ export function systemText({ senderId, system }, { myId, nameOf }) {
       return isSelf ? `${actor} stepped down as admin` : `${actor} removed ${people} as admin`;
     case 'inherited':
       return isAboutMe ? 'You are now an admin' : `${people} is now an admin`;
+    case 'aiOn':
+      return `${actor} turned on AI. It can read messages from here on`;
+    case 'aiOff':
+      return `${actor} turned off AI. It cannot read messages from here on`;
     default:
       // From a newer version of the server.
-      return `${actor} changed the group`;
+      return `${actor} changed the chat`;
   }
 }

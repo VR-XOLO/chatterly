@@ -31,6 +31,14 @@ const schema = z
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
+    // AI is switched off while the key is empty.
+    GOOGLE_GEMINI_API_KEY: z.string().optional(),
+    GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
+    // On the free tier, Google uses what is sent. The app tells people which one it is.
+    GEMINI_TIER: z.enum(['free', 'paid']).default('free'),
+    // Requests per day, counted from midnight Pacific time like Google's own limits.
+    AI_DAILY_LIMIT_PER_PERSON: z.coerce.number().int().min(1).default(30),
+    AI_DAILY_LIMIT: z.coerce.number().int().min(1).default(300),
     // How many proxies in front of us to believe when reading the visitor's IP address.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     // The E2E tests register many people from one address, so they switch this off.

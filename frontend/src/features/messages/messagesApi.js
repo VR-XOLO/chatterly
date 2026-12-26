@@ -37,6 +37,13 @@ export const messagesApi = api.injectEndpoints({
         timeout: 30_000,
       }),
     }),
+    stopAi: build.mutation({
+      query: ({ id, replyId }) => ({
+        url: `conversations/${id}/ai/stop`,
+        method: 'POST',
+        body: { replyId },
+      }),
+    }),
     markRead: build.mutation({
       query: ({ id, seq }) => ({ url: `conversations/${id}/read`, method: 'POST', body: { seq } }),
     }),

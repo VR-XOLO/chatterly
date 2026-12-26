@@ -80,6 +80,20 @@ test('unread messages are counted until they are read', async ({ page, request }
   await expect(page.getByText('New messages')).toHaveCount(0);
 });
 
+test('a chat with many unread messages opens at the first of them', async ({ page, request }) => {
+  const { priya, omar, say, path } = await connectPeople(request);
+  for (let n = 2; n <= 32; n += 1) await say(priya, `Message ${n}`);
+  await page.goto('/login');
+  await signIn(page, omar);
+  await page.locator(`a[href="${path}"]`).click();
+  await expect(page.getByText('New messages')).toBeInViewport();
+  await expect(list(page).getByText('Message 1', { exact: true })).toBeInViewport();
+  // The rest is still unread.
+  await page.getByRole('button', { name: /new, jump to latest$/ }).click();
+  await expect(list(page).getByText('Message 32')).toBeInViewport();
+  await expect(page).toHaveTitle('Priya Nair, Chatterly');
+});
+
 test('older messages load without the view jumping', async ({ page, request }) => {
   const { priya, omar, say, path } = await connectPeople(request);
   for (let n = 2; n <= 70; n += 1) await say(priya, `Message ${n}`);

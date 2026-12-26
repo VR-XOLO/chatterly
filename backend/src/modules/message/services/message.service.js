@@ -5,6 +5,10 @@ const CATCH_UP_LIMIT = 200;
 // A change gets its date slightly before it is stored, so look back a little further.
 const OVERLAP_MS = 10_000;
 
+/** Stands in for a user id, so that nobody mistakes an answer for the words of who asked. */
+export const AI_SENDER = 'ai';
+export const isAiMessage = ({ type }) => type === 'ai';
+
 /** "system" says what happened: { event, userIds?, name? }. */
 export const toSystemView = ({ event, userIds, name }) => ({
   event,
@@ -27,10 +31,10 @@ const toAttachmentView = ({
   ...(kind === 'image' && { width, height, viewUrl, thumbUrl }),
 });
 
-const toQuoteView = ({ messageId, seq, senderId, text, attachments, isDeleted }) => ({
+export const toQuoteView = ({ messageId, seq, senderId, isAi, text, attachments, isDeleted }) => ({
   id: String(messageId),
   seq,
-  senderId: String(senderId),
+  senderId: isAi ? AI_SENDER : String(senderId),
   text,
   attachments: attachments ?? [],
   isDeleted: Boolean(isDeleted),
@@ -45,7 +49,8 @@ export function toMessageView(message, userId) {
     id: String(message._id),
     conversationId: String(message.conversationId),
     seq: message.seq,
-    senderId: String(message.senderId),
+    senderId: isAiMessage(message) ? AI_SENDER : String(message.senderId),
+    ...(isAiMessage(message) && { askedBy: String(message.senderId) }),
     clientId: message.clientId,
     type: message.type,
     text: '',
@@ -66,6 +71,7 @@ export function toMessageView(message, userId) {
       userId: String(by),
       emoji,
     })),
+    ...(isAiMessage(message) && { aiStatus: message.aiStatus }),
     ...(message.type === 'system' && { system: toSystemView(message.system) }),
     ...(message.replyTo && { replyTo: toQuoteView(message.replyTo) }),
     ...(message.isForwarded && { isForwarded: true }),
@@ -125,6 +131,38 @@ export async function listMissed(conversationId, { after, changedSince, joinedSe
   return { messages: isComplete ? found.map((m) => toMessageView(m, userId)) : [], isComplete };
 }
 
+/**
+ * The newest texts after one number up to another that AI may read for this person, oldest first.
+ * fromSeq is where reading may begin at all. A quote is a copy of an older message, so it is left
+ * out when its original is from before that.
+ */
+export async function listForAi(
+  conversationId,
+  { fromSeq, after = 0, upTo = Infinity, userId, count },
+) {
+  const found = await Message.find({
+    conversationId,
+    seq: { $gte: Math.max(fromSeq, after + 1), $lte: upTo },
+    type: { $in: ['text', 'ai'] },
+    text: { $ne: '' },
+    deletedAt: null,
+    hiddenFor: { $ne: userId },
+  })
+    .sort({ seq: -1 })
+    .limit(count)
+    .lean();
+  return found.reverse().map(({ type, seq, senderId, text, createdAt, replyTo }) => ({
+    ...{ seq, senderId: type === 'ai' ? AI_SENDER : String(senderId), text, createdAt },
+    ...(replyTo?.text &&
+      replyTo.seq >= fromSeq && {
+        quote: {
+          senderId: replyTo.isAi ? AI_SENDER : String(replyTo.senderId),
+          text: replyTo.text,
+        },
+      }),
+  }));
+}
+
 const SHARED_PAGE_SIZE = 30;
 
 /**
@@ -164,13 +202,14 @@ export const toFileNames = (attachments = []) =>
   attachments.map(({ kind, name }) => ({ kind, name }));
 
 /** The copy of a message that goes into a reply. */
-export const toQuote = ({ _id, seq, senderId, text, attachments, deletedAt }) => ({
+export const toQuote = ({ _id, type, seq, senderId, text, attachments, deletedAt }) => ({
   messageId: _id,
   seq,
   senderId,
   text: toPreview(text),
   attachments: toFileNames(attachments),
   isDeleted: Boolean(deletedAt),
+  ...(type === 'ai' && { isAi: true }),
 });
 
 /** Replies are changed too, so nobody keeps reading the old text in a quote. */

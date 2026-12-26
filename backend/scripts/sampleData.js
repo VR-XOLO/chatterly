@@ -21,7 +21,7 @@ const PEOPLE = {
   noor: ['Noor Rahman', ''],
 };
 
-/** lines: [who, text, how long ago, { reply, reactions, system, editedAt }?], oldest first. */
+/** lines: [who, text, how long ago, { reply, reactions, system, isEdited, ai }?], oldest first. */
 async function addChat({ people, ids, lines, unread = {}, request, ...fields }) {
   const now = Date.now();
   const conversation = new Conversation({
@@ -29,12 +29,13 @@ async function addChat({ people, ids, lines, unread = {}, request, ...fields }) 
     request: { status: 'accepted', requestedBy: ids[people[0]], ...request },
   });
   const messages = [];
-  lines.forEach(([who, text, ago, { reply, reactions = [], system, isEdited } = {}], index) => {
+  lines.forEach(([who, text, ago, { reply, reactions = [], system, isEdited, ai } = {}], index) => {
     const createdAt = new Date(now - ago);
     messages.push({
       ...{ _id: new Message()._id, conversationId: conversation._id, seq: index + 1 },
       ...{ senderId: ids[who], clientId: randomUUID(), createdAt, updatedAt: createdAt },
-      ...(system ? { type: 'system', system, text: '' } : { type: 'text', text }),
+      ...(system ? { type: 'system', system, text: '' } : { type: ai ? 'ai' : 'text', text }),
+      ...(ai && { aiStatus: 'complete' }),
       ...(reply !== undefined && { replyTo: toQuote(messages[reply]) }),
       ...(isEdited && { editedAt: createdAt }),
       reactions: reactions.map(([by, emoji]) => ({ userId: ids[by], emoji })),
@@ -116,6 +117,53 @@ export async function addSampleData({ messages = 0 } = {}) {
         ? [...line, { reply: 3, reactions: ['omar', 'lena', 'sam'].map((who) => [who, '🎉']) }]
         : line,
     ),
+  });
+  // AI is on here, and there is enough to sum up.
+  const tripLines = [
+    ['omar', '', { system: { event: 'created', name: 'Trip to Lisbon' } }],
+    ['omar', '', { system: { event: 'aiOn' } }],
+    ['omar', '@ai What is the weather in Lisbon like in March?'],
+    [
+      'omar',
+      'Mild and changeable. Most days reach **16 to 18 degrees**, and it can rain for a day or two at a time. Bring a light jacket.',
+      { reply: 2, ai: true },
+    ],
+    ['priya', 'That settles my packing'],
+    ['lena', 'Who is still awake?'],
+    ['sam', 'Me, sadly'],
+    ['omar', 'I found flights for 120 euros, leaving Friday at 18:40'],
+    ['lena', 'From which airport?'],
+    ['omar', 'The small one. The bus takes 40 minutes'],
+    ['sam', 'I can live with that'],
+    ['lena', 'Same'],
+    ['sam', 'My suitcase has lost a wheel again'],
+    ['lena', 'It was a good wheel'],
+    ['omar', 'Priya, are you fine with leaving on Friday evening? I want to book tomorrow at noon'],
+    ['sam', 'There is a flat near the river with four beds, 95 euros a night'],
+    ['lena', 'Looks lovely. Is there a lift?'],
+    ['sam', 'Third floor, no lift'],
+    ['lena', 'Then my knee votes for the hotel'],
+    ['omar', 'The hotel is 140 a night, with breakfast'],
+    ['sam', 'Breakfast wins. Let us take the hotel'],
+    ['lena', 'Thank you, says the knee'],
+    ['omar', 'I reserved the hotel. We can cancel for free until Tuesday'],
+    ['lena', 'Has anyone been to the tile museum?'],
+    ['sam', 'No, but I want to'],
+    ['lena', 'It is closed on Mondays, so Saturday or Sunday'],
+    ['sam', 'Saturday then'],
+    ['omar', 'Priya, could you book a table for Saturday evening? You always find the good places'],
+    ['lena', 'She does'],
+    ['sam', 'Nothing with too much garlic please'],
+    ['omar', 'Everything with garlic please'],
+  ];
+  await addChat({
+    ...{ type: 'group', name: 'Trip to Lisbon', description: '', ids, unread: { priya: 26 } },
+    ai: { isOn: true, changedBy: ids.omar, fromSeq: 2 },
+    people: ['omar', 'priya', 'lena', 'sam'],
+    lines: tripLines.map(([who, text, more], index) => [
+      ...[who, text, HOUR + (tripLines.length - index) * 4 * MINUTE],
+      ...(more ? [more] : []),
+    ]),
   });
   await direct('priya', 'lena', [
     ['lena', 'Can you send me the recipe?', 6 * DAY],

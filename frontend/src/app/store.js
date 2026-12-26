@@ -7,6 +7,7 @@ import { messagesReducer } from '../features/messages/messagesSlice.js';
 import { toastReducer } from '../features/toast/toastSlice.js';
 import { attachmentsReducer } from '../features/attachments/attachmentsSlice.js';
 import { typingReducer } from '../features/typing/typingSlice.js';
+import { assistantReducer } from '../features/assistant/assistantSlice.js';
 import { api } from '../lib/api.js';
 
 export function createStore() {
@@ -34,6 +35,7 @@ export function createStore() {
       connection: connectionReducer,
       typing: typingReducer,
       attachments: attachmentsReducer,
+      assistant: assistantReducer,
       toast: toastReducer,
     },
     middleware: (getDefault) => getDefault().prepend(listener.middleware).concat(api.middleware),

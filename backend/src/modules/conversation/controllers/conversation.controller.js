@@ -1,6 +1,6 @@
 import { sendSuccess } from '../../../utils/response.js';
 
-export function createConversationController({ conversations }) {
+export function createConversationController({ conversations, aiAccess, aiReplies, summaries }) {
   return {
     async list(req, res) {
       sendSuccess(res, await conversations.list(req.userId, req.valid.query));
@@ -18,7 +18,8 @@ export function createConversationController({ conversations }) {
     },
     async listMessages(req, res) {
       const { params, query } = req.valid;
-      sendSuccess(res, await conversations.listMessages(req.userId, params.id, query));
+      const page = await conversations.listMessages(req.userId, params.id, query);
+      sendSuccess(res, { ...page, aiReplies: aiReplies.list(params.id) });
     },
     async listShared(req, res) {
       const { params, query } = req.valid;
@@ -33,6 +34,20 @@ export function createConversationController({ conversations }) {
       const { params, body } = req.valid;
       const lastReadSeq = await conversations.markRead(req.userId, params.id, body.seq);
       sendSuccess(res, { lastReadSeq });
+    },
+    async setAiSwitch(req, res) {
+      const { params, body } = req.valid;
+      const conversation = await aiAccess.setSwitch(req.userId, params.id, body.isOn);
+      sendSuccess(res, { conversation });
+    },
+    async stopAi(req, res) {
+      const { params, body } = req.valid;
+      await aiReplies.stop(req.userId, params.id, body.replyId);
+      sendSuccess(res, {});
+    },
+    async summarize(req, res) {
+      const { params, body } = req.valid;
+      sendSuccess(res, await summaries.summarize(req.userId, params.id, body));
     },
     async accept(req, res) {
       const conversation = await conversations.accept(req.userId, req.valid.params.id);

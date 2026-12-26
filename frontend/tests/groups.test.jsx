@@ -109,7 +109,7 @@ describe('systemText', () => {
     [say('me', 'demoted', ['me']), 'You stepped down as admin'],
     [say('omar', 'inherited', ['me']), 'You are now an admin'],
     [say('omar', 'inherited', ['lena']), 'Lena is now an admin'],
-    [say('omar', 'something new'), 'Omar changed the group'],
+    [say('omar', 'something new'), 'Omar changed the chat'],
   ])('%s', (text, expected) => expect(text).toBe(expected));
 });
 

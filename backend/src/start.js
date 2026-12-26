@@ -18,12 +18,18 @@ function readEnvOrExit() {
   }
 }
 
-/** Starts everything. createStorage(env) is a parameter so the E2E tests can keep files locally. */
-export async function start({ createStorage }) {
+/** Starts everything. createStorage(env) and createModel(env) are parameters, so the E2E tests need no outside service. */
+export async function start({ createStorage, createModel }) {
   const env = readEnvOrExit();
   const logger = createLogger(env);
   const realtime = createRealtime({ env, logger });
-  const app = createApp({ env, logger, realtime, storage: createStorage(env) });
+  const app = createApp({
+    env,
+    logger,
+    realtime,
+    storage: createStorage(env),
+    model: createModel(env),
+  });
   const server = createServer(app);
   realtime.attach(server);
 
@@ -67,6 +73,7 @@ export async function start({ createStorage }) {
       process.exit(1);
     }, SHUTDOWN_LIMIT_MS).unref();
 
+    await app.locals.stopAnswers();
     // Also closes the HTTP server. Browsers reconnect to the new one by themselves.
     await realtime.close();
     await disconnectDatabase();

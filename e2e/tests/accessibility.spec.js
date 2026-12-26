@@ -54,9 +54,12 @@ test('screens of the app pass the scan', async ({ page, request }) => {
   await page.goto(`/chats/${id}`);
   await write(page, 'On my way');
   await expect(list(page).getByText('On my way')).toBeVisible();
+  // Messages have a menu once the server has them.
+  await expect(list(page).getByText('Sent', { exact: true })).toBeVisible();
   await check(page, 'conversation');
 
   await list(page).getByText('On my way').click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeVisible();
   // Menus close when the window changes.
   await check(page, 'message menu', { isResized: false });
   await page.getByRole('menuitemradio', { name: 'Heart' }).click();
@@ -96,6 +99,38 @@ test('screens of the app pass the scan', async ({ page, request }) => {
     await page.waitForLoadState('networkidle');
     await check(page, path);
   }
+  await page.goto(`/chats/${id}/info`);
+  await page.getByRole('button', { name: 'Turn on AI' }).click();
+  await expect(page.getByText('people at Google may read them')).toBeVisible();
+  await check(page, 'AI dialog');
+  await page.getByRole('dialog').getByRole('button', { name: 'Turn on AI' }).click();
+  await expect(page.getByRole('heading', { name: 'AI is on' })).toBeVisible();
+  await page.goto(`/chats/${id}`);
+  await composer(page).pressSequentially('@');
+  await expect(page.getByRole('listbox', { name: 'Mention' })).toBeVisible();
+  await check(page, 'mention list');
+  await composer(page).fill('@ai **Hello**');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(list(page).locator('strong')).toHaveText('Hello');
+  await expect(list(page).getByText('Answering')).toBeHidden();
+  await check(page, 'answer in a chat');
+  await page.goto('/chats/assistant');
+  await Promise.all(Array.from({ length: 21 }, (_, n) => api.say(omar, id, `News ${n}`)));
+  await page.goto(`/chats/${id}`);
+  await expect(page.getByRole('button', { name: 'Summarise unread' })).toBeVisible();
+  await check(page, 'offer of a summary');
+  await page.getByRole('button', { name: 'Summarise unread' }).click();
+  await expect(page.getByText(/^Made from/)).toBeVisible();
+  await check(page, 'summary');
+  await page.goto('/chats/assistant');
+  await expect(page.getByText('Ask the AI a question')).toBeVisible();
+  await check(page, 'assistant');
+  const markdown =
+    '# Title\n\n- one\n\n> quote\n\n```js\nlet a = 1;\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |';
+  await page.getByRole('textbox', { name: 'Question to the AI' }).fill(`\n\n${markdown}`);
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Answer again' })).toBeVisible();
+  await check(page, 'assistant answer');
   await page.goto('/chats');
   await page.getByRole('button', { name: 'New chat' }).click();
   await check(page, 'new chat');

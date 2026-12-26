@@ -30,6 +30,10 @@ const FEATURES = [
     'Bad connections',
     'What you write while offline waits in the open tab and goes out, in order, when you are back.',
   ],
+  [
+    'AI, where you want it',
+    'Ask the AI assistant questions in a chat of its own. In chats where AI is turned on, write @ai to ask it something in front of everyone. After 20 new messages, it can sum up what you missed, with links to the messages each point came from.',
+  ],
 ];
 
 const link = 'font-semibold text-link underline';
@@ -67,11 +71,17 @@ function Privacy() {
           </p>
         </div>
         <div>
-          <h3 className="text-lg font-bold">What AI will read</h3>
+          <h3 className="text-lg font-bold">What AI reads</h3>
           <p className="mt-1">
-            Nothing today, because there are no AI features yet. When they arrive, they will be off
-            in every chat until someone in it turns them on, and in groups only an admin can. From
-            then on, new messages in that chat can be sent to Google Gemini. Earlier ones stay out.
+            AI is off in every chat until someone in it turns it on, and in groups only an admin
+            can. Everyone in the chat sees that it is on. From then on, messages can be sent to
+            Google Gemini when someone writes @ai or asks for a summary. Earlier messages, photos
+            and files stay out.
+          </p>
+          <p className="mt-2">
+            What you write to the AI assistant goes to Google Gemini too, and stays stored until you
+            clear that chat. Google may use what it gets to improve its products, and people at
+            Google may read it, unless the app tells you otherwise before you start.
           </p>
         </div>
         <div>
@@ -149,7 +159,8 @@ export function LandingPage() {
 
       <footer className="mt-16 flex flex-col gap-4 border-t border-line py-8 md:mt-24 md:flex-row md:items-center md:justify-between">
         <p className="max-w-[60ch]">
-          Chatterly is a portfolio project, built with React, Node, MongoDB and Socket.IO.{' '}
+          Chatterly is a portfolio project, built with React, Node, MongoDB, Socket.IO and Google
+          Gemini.{' '}
           <a href={REPO} className={link}>
             Read the code on GitHub
           </a>

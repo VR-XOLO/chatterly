@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { Button } from '../../components/Button.jsx';
 import { Dialog } from '../../components/Dialog.jsx';
 import { Menu } from '../../components/Menu.jsx';
+import { AiSettings } from '../ai/AiSettings.jsx';
 import { SharedFiles } from '../attachments/SharedFiles.jsx';
 import { PersonSummary } from '../people/PersonSummary.jsx';
 import { toastShown } from '../toast/toastSlice.js';
@@ -130,6 +131,7 @@ export function GroupInfo({ group }) {
           </div>
         )}
       </section>
+      <AiSettings conversation={group} />
       <SharedFiles conversation={group} myId={myId} />
       <div className="p-4">
         <Button variant="danger" onClick={() => setDialog('leaving')}>

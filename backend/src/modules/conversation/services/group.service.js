@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import { AppError } from '../../../utils/AppError.js';
 import { findByClientId } from '../../message/services/message.service.js';
@@ -6,18 +5,10 @@ import { findUsersByIds, toPublicUser } from '../../user/services/user.service.j
 import { MAX_MEMBERS } from '../conversation.validation.js';
 import { Conversation } from '../models/conversation.model.js';
 import { Member } from '../models/member.model.js';
-import {
-  activeMembers,
-  addMessage,
-  directKeyOf,
-  findForMember,
-  notFound,
-  sameId,
-} from './conversation.store.js';
+import { isAdmin } from './conversation.change.js';
+import { addMessage, directKeyOf, findForMember, sameId } from './conversation.store.js';
 
 const DUPLICATE_KEY = 11000;
-
-const isAdmin = (member) => member.role === 'admin';
 
 const tooManyMembers = () =>
   new AppError(400, 'GROUP_FULL', `A group can have up to ${MAX_MEMBERS} members`);
@@ -33,51 +24,21 @@ async function requireContacts(userId, otherIds, session) {
   }
 }
 
-export function createGroupService({ announcer, views }) {
-  /**
-   * Runs one change to a group in a transaction. work gets the current members and a function
-   * that stores a system message. It may return who joined or was removed.
-   */
-  async function change(actorId, id, { adminOnly }, work) {
-    const result = await mongoose.connection.transaction(async (session) => {
-      const members = await activeMembers(id, session);
-      const me = members.find((m) => sameId(m.userId, actorId));
-      let conversation = me && (await Conversation.findById(id).session(session));
-      if (!conversation) throw notFound();
-      if (conversation.type !== 'group') {
-        throw new AppError(400, 'NOT_A_GROUP', 'This only works in groups');
-      }
-      if (adminOnly && !isAdmin(me)) {
-        throw new AppError(403, 'ADMINS_ONLY', 'Only admins of this group can do this');
-      }
-      const messages = [];
-      const say = async (system) => {
-        const written = await addMessage({
-          conversationId: id,
-          senderId: actorId,
-          clientId: randomUUID(),
-          system,
-          session,
-        });
-        conversation = written.conversation;
-        messages.push(written.message);
-        return written.message.seq;
-      };
-      const outcome = await work({ conversation, members, me, say, session });
-      return { ...outcome, conversation, messages };
-    });
-
-    if (result.messages.length > 0) {
-      const joined = new Set(result.joined?.map(String));
-      await announcer.messagesAdded({
-        ...result,
-        eventFor: (userId) => (joined.has(userId) ? 'conversation:new' : 'conversation:updated'),
-      });
-    }
-    return result;
+function requireGroup({ conversation }) {
+  if (conversation.type !== 'group') {
+    throw new AppError(400, 'NOT_A_GROUP', 'This only works in groups');
   }
+}
 
-  const asAdmin = (actorId, id, work) => change(actorId, id, { adminOnly: true }, work);
+function requireGroupAdmin({ conversation, me }) {
+  requireGroup({ conversation });
+  if (!isAdmin(me)) {
+    throw new AppError(403, 'ADMINS_ONLY', 'Only admins of this group can do this');
+  }
+}
+
+export function createGroupService({ announcer, change, views }) {
+  const asAdmin = (actorId, id, work) => change(actorId, id, requireGroupAdmin, work);
   const setFields = (id, fields, session) =>
     Conversation.updateOne({ _id: id }, { $set: fields }, { session });
   const setRole = (member, role, session) =>
@@ -282,7 +243,7 @@ export function createGroupService({ announcer, views }) {
     },
 
     async leave(userId, id) {
-      await change(userId, id, { adminOnly: false }, async ({ members, me, say, session }) => {
+      await change(userId, id, requireGroup, async ({ members, me, say, session }) => {
         const others = members.filter((m) => m !== me);
         await setLeft(me, session);
         await say({ event: 'left' });

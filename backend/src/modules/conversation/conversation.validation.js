@@ -26,6 +26,14 @@ export const groupChanges = z
 export const photoBody = z.object({ publicId });
 export const membersBody = z.object({ userIds });
 export const roleBody = z.object({ role: z.enum(['admin', 'member']) });
+export const aiBody = z.object({ isOn: z.boolean() });
+export const aiStopBody = z.object({ replyId: z.uuid() });
+export const summaryBody = z
+  .object({ after: z.number().int().min(0), upTo: z.number().int().min(1) })
+  .refine(({ after, upTo }) => after < upTo, {
+    path: ['upTo'],
+    message: 'This has to come after the start',
+  });
 export const memberParams = z.object({ id, userId: id });
 
 export const idParams = z.object({ id });

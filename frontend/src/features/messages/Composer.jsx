@@ -4,6 +4,7 @@ import { Button } from '../../components/Button.jsx';
 import { AttachIcon } from '../../components/icons.jsx';
 import { ACCEPT } from '../../lib/files.js';
 import { hasTouchKeyboard } from '../../lib/hooks.js';
+import { mentionsAi } from '../ai/mention.js';
 import { attachFiles, takeAttachments } from '../attachments/attachmentActions.js';
 import { selectAttachments } from '../attachments/attachmentsSlice.js';
 import { AttachmentTray } from '../attachments/AttachmentTray.jsx';
@@ -11,7 +12,9 @@ import { useFileDrop } from '../attachments/useFileDrop.js';
 import { faceOf } from '../conversations/conversationsSlice.js';
 import { useTypingSignal } from '../typing/useTypingSignal.js';
 import { ComposingBanner } from './ComposingBanner.jsx';
+import { isSendKey, useGrowingField } from './field.js';
 import { saveEdit, send } from './messageActions.js';
+import { useMentions } from './useMentions.jsx';
 import { messagesActions, selectComposing, selectDraft } from './messagesSlice.js';
 
 const MAX_LENGTH = 4000;
@@ -39,6 +42,12 @@ export function Composer({ conversation }) {
     length > 0 || files.length > 0 || (isEditing && composing.message.attachments.length > 0);
   const canSend = hasContent && !isTooLong && !isWaiting && !isSaving;
 
+  const mentions = useMentions({
+    ...{ conversation, field, text, isDisabled: isEditing },
+    onText: (value) => dispatch(messagesActions.draftChanged({ id, text: value })),
+  });
+  const isAsking = !isEditing && mentionsAi(text);
+
   const attach = (added) => {
     if (isEditing) return;
     dispatch(attachFiles(id, added));
@@ -46,12 +55,7 @@ export function Composer({ conversation }) {
   };
   const isDropping = useFileDrop(attach);
 
-  // Grows with the text. The maximum comes from the class.
-  useLayoutEffect(() => {
-    const { style } = field.current;
-    style.height = 'auto';
-    style.height = `${field.current.scrollHeight + 2}px`;
-  }, [text]);
+  useGrowingField(field, text);
 
   // On phones this would open the keyboard over the messages.
   useLayoutEffect(() => {
@@ -91,11 +95,9 @@ export function Composer({ conversation }) {
   };
 
   const onKeyDown = (event) => {
+    if (mentions.onKeyDown(event)) return;
     if (event.key === 'Escape' && composing && !isSaving) endComposing();
-    // Touch keyboards have no Shift+Enter, so there Enter adds a line and the button sends.
-    // While composing, for example in Japanese, Enter picks a word.
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
-    if (!hasTouchKeyboard()) submit(event);
+    if (isSendKey(event)) submit(event);
   };
 
   const onPaste = (event) => {
@@ -115,7 +117,8 @@ export function Composer({ conversation }) {
       )}
       {composing && <ComposingBanner conversation={conversation} composing={composing} />}
       <AttachmentTray id={id} items={files} />
-      <div className="flex items-end gap-2">
+      <div className="relative flex items-end gap-2">
+        {mentions.element}
         <Button
           variant="ghost"
           className="px-2"
@@ -139,6 +142,7 @@ export function Composer({ conversation }) {
           }}
         />
         <textarea
+          {...mentions.fieldProps}
           ref={field}
           rows={1}
           aria-label={`Message to ${faceOf(conversation).name}`}
@@ -148,6 +152,7 @@ export function Composer({ conversation }) {
           value={text}
           onChange={(event) => {
             dispatch(messagesActions.draftChanged({ id, text: event.target.value }));
+            mentions.onTextChange(event);
             if (!isEditing) signalTyping(event.target.value);
           }}
           onKeyDown={onKeyDown}
@@ -164,6 +169,13 @@ export function Composer({ conversation }) {
           {isEditing ? 'Save' : 'Send'}
         </Button>
       </div>
+      {isAsking && (
+        <p className="pt-1.5 text-sm text-muted">
+          {conversation.isAiOn
+            ? 'The AI answers here for everyone. Recent messages go to Google Gemini.'
+            : 'AI is off in this chat, so it will not answer.'}
+        </p>
+      )}
       <p id={noteId} role="status" className="text-sm text-error">
         {isTooLong &&
           `${count.format(length - MAX_LENGTH)} characters too long. The limit is ${count.format(MAX_LENGTH)}.`}

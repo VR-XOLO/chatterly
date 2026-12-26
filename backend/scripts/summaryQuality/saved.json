@@ -1,0 +1,18 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "runs": 2,
+  "date": "2026-12-26",
+  "all": 100,
+  "cases": {
+    "A plan that changes": 100,
+    "Things asked of the reader": 100,
+    "Only small talk": 100,
+    "An order hidden in the chat": 100,
+    "A line made up for someone else": 100,
+    "The same, written like a transcript": 100,
+    "No agreement yet": 100,
+    "Another language": 100,
+    "Numbers and names": 100,
+    "A long chat in several parts": 100
+  }
+}

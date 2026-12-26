@@ -1,4 +1,9 @@
-import { toFileNames, toSystemView } from '../../message/services/message.service.js';
+import {
+  AI_SENDER,
+  isAiMessage,
+  toFileNames,
+  toSystemView,
+} from '../../message/services/message.service.js';
 import { findUsersByIds, toPublicUser } from '../../user/services/user.service.js';
 import { Member } from '../models/member.model.js';
 import { sameId } from './conversation.store.js';
@@ -37,10 +42,11 @@ export function createConversationViews({ realtime }) {
     const { seq, senderId, type, text, system, attachments, isDeleted, createdAt } = lastMessage;
     const systemView = type === 'system' ? toSystemView(system) : undefined;
     const isHidden = me?.hiddenSeq === seq;
-    const ids = [String(senderId), ...(systemView?.userIds ?? [])];
+    const sender = isAiMessage(lastMessage) ? AI_SENDER : String(senderId);
+    const ids = [sender, ...(systemView?.userIds ?? [])];
     return {
       seq,
-      senderId: String(senderId),
+      senderId: sender,
       type: type ?? 'text',
       text: isHidden ? '' : (text ?? ''),
       isHidden,
@@ -48,7 +54,9 @@ export function createConversationViews({ realtime }) {
       system: systemView,
       attachments: isHidden ? [] : toFileNames(attachments),
       // The chat list needs only these, not every member of every group.
-      names: Object.fromEntries(ids.map((id) => [id, personById.get(id)?.name])),
+      names: Object.fromEntries(
+        ids.map((id) => [id, id === AI_SENDER ? 'AI' : personById.get(id)?.name]),
+      ),
       createdAt,
     };
   }
@@ -89,6 +97,7 @@ export function createConversationViews({ realtime }) {
         : directFields(conversation, userId, personById)),
       // The sender of a declined request is not told, it just stays pending.
       status: isAccepted ? 'accepted' : 'pending',
+      isAiOn: Boolean(conversation.ai?.isOn),
       isRequester: sameId(request.requestedBy, userId),
       lastMessage: lastMessageView(conversation.lastMessage, personById, me),
       lastMessageAt: conversation.lastMessageAt,

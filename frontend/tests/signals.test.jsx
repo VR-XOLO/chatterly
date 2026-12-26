@@ -81,7 +81,7 @@ async function open() {
 }
 const say = (event, payload) => act(() => fake.handlers[event](payload));
 const typing = () => fake.sent.filter(([event]) => event.startsWith('typing')).map(([e]) => e);
-const header = () => screen.getByRole('heading', { name: 'Omar Haddad' }).parentElement;
+const header = () => screen.getByRole('heading', { name: 'Omar Haddad' }).closest('header');
 
 beforeEach(() => Object.assign(fake, { handlers: {}, sent: [], connected: true }));
 

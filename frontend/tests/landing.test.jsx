@@ -33,6 +33,13 @@ describe('landing page', () => {
     );
   });
 
+  it('says what AI reads, and that it is off at first', () => {
+    open();
+    expect(screen.getByRole('heading', { name: 'What AI reads' })).toBeInTheDocument();
+    expect(screen.getByText(/^AI is off in every chat until/)).toBeInTheDocument();
+    expect(screen.queryByText(/no AI features yet/)).toBeNull();
+  });
+
   it('sends signed-in people to their chats', async () => {
     const user = { id: 'me', name: 'Priya Nair', username: 'priya', avatarUrl: null, about: '' };
     const { router } = renderApp('/', (store) =>

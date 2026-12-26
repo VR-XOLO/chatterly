@@ -4,6 +4,7 @@ import { MoreIcon } from '../../components/icons.jsx';
 import { cn } from '../../lib/cn.js';
 import { formatDay, formatTime } from '../../lib/format.js';
 import { linkify } from '../../lib/linkify.js';
+import { AiProgress, AiText } from '../ai/AiText.jsx';
 import { FileRow } from '../attachments/FileRow.jsx';
 import { PhotoGrid } from '../attachments/PhotoGrid.jsx';
 import { Quote } from './Quote.jsx';
@@ -89,6 +90,8 @@ export function MessageRow({
   isHighlighted,
   onRetry,
   onRemove,
+  onStop,
+  onSummarize,
 }) {
   const button = useRef(null);
   const hasMenu = row.status === 'sent' && !systemMessage;
@@ -111,16 +114,21 @@ export function MessageRow({
       )}
       {row.isFirstUnread && (
         <div className="pt-1 pb-2">
-          <p className="border-b border-accent pb-0.5 text-sm font-semibold text-link">
-            New messages
-          </p>
+          <div className="flex items-end justify-between border-b border-accent pb-0.5">
+            <p className="text-sm font-semibold text-link">New messages</p>
+            {onSummarize && (
+              <Button className="mb-1" onClick={onSummarize}>
+                Summarise unread
+              </Button>
+            )}
+          </div>
         </div>
       )}
       {systemMessage ? (
         <p className="text-center text-sm wrap-anywhere text-muted">{systemMessage}</p>
       ) : (
         <div className={cn('flex flex-col', isMine ? 'items-end' : 'items-start')}>
-          {showName && !isMine && row.isGroupStart && (
+          {(showName || row.isAi) && !isMine && row.isGroupStart && (
             <span
               aria-hidden="true"
               className="max-w-full truncate pb-0.5 text-sm font-semibold text-muted"
@@ -164,7 +172,8 @@ export function MessageRow({
                 <FileRow file={file} />
               </div>
             ))}
-            {row.text && (
+            {row.isAi && !deletedAt && <AiText text={row.text} status={row.aiStatus} />}
+            {row.text && !row.isAi && (
               <p
                 className={cn(
                   'max-w-full rounded-md px-2.5 py-1.5 wrap-anywhere whitespace-pre-wrap',
@@ -209,7 +218,8 @@ export function MessageRow({
               </Button>
             </div>
           )}
-          {status !== 'failed' && row.isGroupEnd && (
+          {status === 'answering' && <AiProgress isWaiting={row.isWaiting} onStop={onStop} />}
+          {!['failed', 'answering'].includes(status) && row.isGroupEnd && (
             <Status row={row} receipt={receipt} onShowInfo={onShowInfo} />
           )}
         </div>

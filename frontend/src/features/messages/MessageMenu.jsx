@@ -18,7 +18,7 @@ export function MessageMenu({ opened, myId, canReply, canForward = true, onActio
 
   const items = [
     !deletedAt && canReply && ['Reply', 'reply'],
-    !deletedAt && canForward && ['Forward', 'forward'],
+    !deletedAt && canForward && !row.isAi && ['Forward', 'forward'],
     !deletedAt && text && ['Copy text', 'copy'],
     !deletedAt && canEdit && ['Edit', 'edit'],
     ['Delete', 'delete'],

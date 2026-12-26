@@ -165,7 +165,8 @@ describe('typing', () => {
     expect(only(p, 'typing:start')).toHaveLength(stops);
 
     o.socket.emit('typing:start', { id });
-    await expect.poll(() => p.names().at(-1)).toBe('typing:start');
+    // Being online is news too, and can arrive in between.
+    await expect.poll(() => only(p, 'typing:start').length).toBe(stops + 1);
     o.socket.close();
     await expect.poll(() => only(p, 'typing:stop').length).toBe(stops + 1);
   });

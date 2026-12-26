@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Button } from '../../components/Button.jsx';
 import { Dialog } from '../../components/Dialog.jsx';
 import { remove } from './messageActions.js';
@@ -10,9 +10,13 @@ const DELETE_WINDOW_MS = 48 * 60 * 60_000;
 export function DeleteDialog({ message, at, onClose }) {
   const dispatch = useDispatch();
   const [running, setRunning] = useState(null);
-  const { id, isMine, deletedAt, createdAt } = message;
+  const { id, isMine, isAi, askedBy, deletedAt, createdAt } = message;
+  // An answer of the AI belongs to the person who asked.
+  const isAnswerForMe = useSelector((state) => isAi && askedBy === state.session.user.id);
   const canDeleteForEveryone =
-    isMine && !deletedAt && at - new Date(createdAt).getTime() < DELETE_WINDOW_MS;
+    (isMine || isAnswerForMe) &&
+    !deletedAt &&
+    at - new Date(createdAt).getTime() < DELETE_WINDOW_MS;
 
   const button = (who, label) => (
     <Button
@@ -44,7 +48,7 @@ export function DeleteDialog({ message, at, onClose }) {
     >
       <p>
         {canDeleteForEveryone
-          ? 'Deleting for everyone also removes its photos and files. The others see that a message was deleted.'
+          ? `${isAi ? 'You asked for this answer, so you can delete it for everyone.' : 'Deleting for everyone also removes its photos and files.'} The others see that a message was deleted.`
           : 'It disappears for you only. Everyone else can still see it.'}
       </p>
     </Dialog>

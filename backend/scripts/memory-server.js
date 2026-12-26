@@ -8,7 +8,9 @@
 import { randomBytes } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { createStorage } from '../src/config/cloudinary.js';
+import { createModel } from '../src/config/gemini.js';
 import { start } from '../src/start.js';
+import { createFakeModel } from './fakeModel.js';
 import { createLocalStorage } from './localStorage.js';
 import { startMemoryMongo } from './memoryMongo.js';
 import { addSampleData, SAMPLE_PASSWORD } from './sampleData.js';
@@ -21,9 +23,13 @@ const mongo = await startMemoryMongo();
 
 process.env.MONGODB_URI = mongo.getUri('chatterly');
 process.env.JWT_ACCESS_SECRET ??= randomBytes(32).toString('hex');
-// The E2E tests must not need Cloudinary keys, or fill someone's account.
+// The E2E tests must not need any keys, or use up someone's account.
 const filesPort = process.env.LOCAL_FILES_PORT;
-await start({ createStorage: filesPort ? () => createLocalStorage(filesPort) : createStorage });
+await start(
+  filesPort
+    ? { createStorage: () => createLocalStorage(filesPort), createModel: createFakeModel }
+    : { createStorage, createModel },
+);
 
 if (options['sample-data']) {
   await addSampleData({ messages: Number(options.messages) });

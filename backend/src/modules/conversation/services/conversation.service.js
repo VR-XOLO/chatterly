@@ -96,7 +96,13 @@ async function writeDirect({ senderId, userId, clientId, text }, session) {
   return writeExisting(existing, message);
 }
 
-export function createConversationService({ realtime, announcer, views, uploads }) {
+export function createConversationService({
+  realtime,
+  announcer,
+  views,
+  uploads,
+  onMessage = () => {},
+}) {
   const { toViews, toView } = views;
 
   /** Tells everyone in the chat about a stored message. */
@@ -139,9 +145,10 @@ export function createConversationService({ realtime, announcer, views, uploads 
 
   /**
    * Stores a message once, however often the same send arrives. prepare runs before the
-   * transaction, and only for a new message. build returns the content, inside of it.
+   * transaction, and only for a new message. build returns the content, inside of it. onStored
+   * runs once, after everyone has been told.
    */
-  async function writeOnce(senderId, id, clientId, { prepare, build }) {
+  async function writeOnce(senderId, id, clientId, { prepare, build, onStored }) {
     const { member } = await findForMember(id, senderId);
 
     const findRepeat = async () => {
@@ -163,6 +170,7 @@ export function createConversationService({ realtime, announcer, views, uploads 
           return writeExisting(existing, { senderId, clientId, ...content, session });
         });
         await announceMessage(result);
+        onStored?.(result);
       } catch (err) {
         // The same send arrived twice at once, and the other copy won.
         const isRepeat = err.code === DUPLICATE_KEY || err.code === 'UPLOAD_NOT_FOUND';
@@ -179,7 +187,7 @@ export function createConversationService({ realtime, announcer, views, uploads 
   async function quote(messageId, conversationId, { joinedSeq }, session) {
     const source = await findMessageById(messageId, session);
     const isHere = source && sameId(source.conversationId, conversationId);
-    if (!isHere || source.type !== 'text' || source.seq < joinedSeq) {
+    if (!isHere || !['text', 'ai'].includes(source.type) || source.seq < joinedSeq) {
       throw new AppError(404, 'MESSAGE_NOT_FOUND', 'The message you reply to does not exist');
     }
     return toQuote(source);
@@ -286,6 +294,7 @@ export function createConversationService({ realtime, announcer, views, uploads 
           const replyTo = replyToId && (await quote(replyToId, id, member, session));
           return { text, attachments, replyTo };
         },
+        onStored: onMessage,
       }),
     writeOnce,
 

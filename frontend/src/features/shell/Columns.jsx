@@ -39,7 +39,7 @@ export function Columns({ title, action, list, isDetailOpen, children }) {
 }
 
 /** The bar on top of the right column, with a way back to the list on phones. */
-export function DetailHeader({ title, subtitle, image, backTo, backLabel, action }) {
+export function DetailHeader({ title, note, subtitle, image, backTo, backLabel, action }) {
   return (
     <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-line px-4 max-md:pl-1 md:px-6">
       <Link
@@ -51,7 +51,10 @@ export function DetailHeader({ title, subtitle, image, backTo, backLabel, action
       </Link>
       {image}
       <div className={cn('min-w-0 flex-1', image && 'ml-1.5')}>
-        <h1 className="truncate text-lg leading-tight font-bold">{title}</h1>
+        <div className="flex items-baseline gap-2">
+          <h1 className="truncate text-lg leading-tight font-bold">{title}</h1>
+          {note && <p className="shrink-0 text-sm font-semibold text-muted">{note}</p>}
+        </div>
         {subtitle && <p className="truncate text-sm text-muted">{subtitle}</p>}
       </div>
       {action}

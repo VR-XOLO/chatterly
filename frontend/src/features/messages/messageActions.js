@@ -9,7 +9,7 @@ import {
   toQuote,
 } from './messagesSlice.js';
 
-const { getMessages, sendMessage, editMessage, deleteMessage, react, markRead } =
+const { getMessages, sendMessage, editMessage, deleteMessage, react, markRead, stopAi } =
   messagesApi.endpoints;
 
 const JUMP_PAGE_SIZE = 200;
@@ -18,11 +18,26 @@ const CATCH_UP_RETRY_MS = 3_000;
 const fetchMessages = (args) => (dispatch) =>
   dispatch(getMessages.initiate(args, { subscribe: false, forceRefetch: true }));
 
+/** Like fetchMessages, and brings the answers of the AI that are being written. */
+const fetchWithReplies = (args, store) => async (dispatch) => {
+  const { id } = args;
+  dispatch(actions.aiRequested(id));
+  const result = await dispatch(fetchMessages(args));
+  if (result.data) {
+    const { aiReplies = [], ...page } = result.data;
+    dispatch(store(page));
+    dispatch(actions.aiLoaded({ id, replies: aiReplies }));
+  }
+  return result;
+};
+
 /** Loads the newest page. Replaces whatever is loaded. */
 const loadNewest = (id) => async (dispatch) => {
   dispatch(actions.pageRequested(id));
-  const { data, error } = await dispatch(fetchMessages({ id }));
-  dispatch(data ? actions.pageLoaded({ id, ...data }) : actions.pageFailed({ id, error }));
+  const { error } = await dispatch(
+    fetchWithReplies({ id }, (page) => actions.pageLoaded({ id, ...page })),
+  );
+  if (error) dispatch(actions.pageFailed({ id, error }));
 };
 
 export const openConversation = (id) => async (dispatch, getState) => {
@@ -54,10 +69,12 @@ const catchUp = (id) => async (dispatch, getState) => {
 
   const changedSince = items.reduce((max, m) => (m.updatedAt > max ? m.updatedAt : max), '');
   const { data } = await dispatch(
-    fetchMessages({ id, after: lastWithoutGap(items), changedSince }),
+    fetchWithReplies({ id, after: lastWithoutGap(items), changedSince }, ({ messages }) =>
+      actions.messagesReceived({ id, messages }),
+    ),
   );
-  if (data?.isComplete) dispatch(actions.messagesReceived({ id, messages: data.messages }));
-  else if (data) await dispatch(loadNewest(id));
+  if (data?.isComplete) return;
+  if (data) await dispatch(loadNewest(id));
   else {
     // Without this, missed messages would stay missing. A lost connection starts it again anyway.
     await new Promise((resolve) => setTimeout(resolve, CATCH_UP_RETRY_MS));
@@ -117,6 +134,32 @@ export const send =
 export const retry = (id) => (dispatch) => {
   dispatch(actions.sendRetried(id));
   return dispatch(flush(id));
+};
+
+const catchingUp = new Set();
+
+/** A piece of an answer. When one before it is missing, the text so far is loaded. */
+export const growReply = (chunk) => async (dispatch, getState) => {
+  const { id, replyId, at } = chunk;
+  const entry = selectMessages(getState(), id);
+  if (entry?.status !== 'ready' || entry.ended.includes(replyId)) return;
+  const reply = entry.replies.find((one) => one.id === replyId);
+  if (reply && at <= reply.text.length) {
+    dispatch(actions.aiGrew(chunk));
+    return;
+  }
+  if (catchingUp.has(id)) return;
+  catchingUp.add(id);
+  try {
+    await dispatch(catchUp(id));
+  } finally {
+    catchingUp.delete(id);
+  }
+};
+
+export const stopReply = (id, replyId) => async (dispatch) => {
+  const { error } = await dispatch(stopAi.initiate({ id, replyId }, { track: false }));
+  if (error) dispatch(toastShown({ message: error.message, tone: 'error' }));
 };
 
 /** A message that changed, from the API or the live connection. */

@@ -1,3 +1,5 @@
+import { AI_ID } from '../features/ai/mention.js';
+
 export const MAX_FILES = 10;
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -32,8 +34,10 @@ export function formatBytes(bytes) {
 const plural = (count, one, many) => (count === 1 ? one : `${count} ${many}`);
 
 /** One line for a message, also for deleted ones and those with files: "2 photos", "plan.pdf", or "Photo: At the beach". */
-export function summarize({ text, attachments = [], deletedAt, isDeleted, isHidden }) {
+export function summarize({ senderId, text, attachments = [], deletedAt, isDeleted, isHidden }) {
   if (deletedAt || isDeleted || isHidden) return 'Deleted message';
+  // One line has no room for the Markdown of an answer.
+  if (senderId === AI_ID) return text.replace(/[*`#|>]+/g, '').trim();
   if (attachments.length === 0) return text;
   const files = attachments.filter(({ kind }) => kind === 'file');
   const photos = attachments.length - files.length;

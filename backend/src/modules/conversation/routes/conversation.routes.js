@@ -5,6 +5,8 @@ import { validate } from '../../../middleware/validate.middleware.js';
 import { createConversationController } from '../controllers/conversation.controller.js';
 import { createGroupController } from '../controllers/group.controller.js';
 import {
+  aiBody,
+  aiStopBody,
   directBody,
   groupBody,
   groupChanges,
@@ -16,12 +18,23 @@ import {
   photoBody,
   readBody,
   roleBody,
+  summaryBody,
 } from '../conversation.validation.js';
 import { messageBody, messagesQuery, sharedQuery } from '../../message/message.validation.js';
 
-export function conversationRoutes({ env, conversations, groups, uploads }) {
+export function conversationRoutes({
+  env,
+  aiAccess,
+  aiReplies,
+  conversations,
+  groups,
+  summaries,
+  uploads,
+}) {
   const router = Router();
-  const controller = createConversationController({ conversations });
+  const controller = createConversationController({
+    ...{ aiAccess, aiReplies, conversations, summaries },
+  });
   const group = createGroupController({ groups, uploads });
   const withId = validate({ params: idParams });
 
@@ -73,7 +86,7 @@ export function conversationRoutes({ env, conversations, groups, uploads }) {
   router.post('/:id/accept', withId, controller.accept);
   router.post('/:id/decline', withId, controller.decline);
 
-  // Each of these writes a message into the group, so they are limited like messages.
+  // Each of these writes a message into the chat, so they are limited like messages.
   const changeLimit = createUserLimit({
     env,
     windowMs: 60_000,
@@ -84,6 +97,14 @@ export function conversationRoutes({ env, conversations, groups, uploads }) {
   router.patch('/:id', change({ body: groupChanges }), group.update);
   router.put('/:id/avatar', photoLimit, change({ body: photoBody }), group.saveAvatar);
   router.delete('/:id/avatar', change(), group.removeAvatar);
+  router.put('/:id/ai', change({ body: aiBody }), controller.setAiSwitch);
+  router.post('/:id/ai/stop', validate({ params: idParams, body: aiStopBody }), controller.stopAi);
+  router.post(
+    '/:id/summary',
+    createUserLimit({ env, windowMs: 60_000, limit: 20 }),
+    validate({ params: idParams, body: summaryBody }),
+    controller.summarize,
+  );
   router.get('/:id/members', withId, group.listMembers);
   router.post('/:id/members', change({ body: membersBody }), group.addMembers);
   router.patch('/:id/members/:userId', change({ ...withMember, body: roleBody }), group.setRole);

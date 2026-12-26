@@ -15,7 +15,11 @@ export const visibleName = (error) =>
         .max(50, 'Use 50 characters or fewer'),
     );
 
-export const nameField = visibleName('Enter your name');
+// Answers of the AI carry this name in chats. Ai is a given name, so only this spelling is taken.
+export const nameField = visibleName('Enter your name').refine(
+  (name) => name !== 'AI',
+  'This name is used by the AI. Choose another one.',
+);
 
 export const usernameField = z
   .string({ error: 'Choose a username' })

@@ -32,6 +32,12 @@ const conversationSchema = new mongoose.Schema(
       status: { type: String, enum: ['pending', 'accepted', 'declined'], required: true },
       requestedBy: { type: ObjectId, ref: 'User', required: true },
     },
+    // AI may only read messages after fromSeq, and only while it is on.
+    ai: {
+      isOn: Boolean,
+      changedBy: { type: ObjectId, ref: 'User' },
+      fromSeq: Number,
+    },
     lastSeq: { type: Number, default: 0 },
     lastMessage: { type: lastMessageSchema, default: null },
     lastMessageAt: { type: Date, required: true },

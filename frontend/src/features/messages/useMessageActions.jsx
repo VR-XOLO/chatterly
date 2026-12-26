@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { toastShown } from '../toast/toastSlice.js';
+import { copyText } from '../toast/copyText.js';
 import { DeleteDialog } from './DeleteDialog.jsx';
 import { ForwardDialog } from './ForwardDialog.jsx';
 import { setReaction } from './messageActions.js';
@@ -31,18 +31,9 @@ export function useMessageActions({ conversation, items, myId, nameOf }) {
     dispatch(setReaction(message.id, emoji === mine ? null : emoji));
   };
 
-  const copy = async ({ text }) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      dispatch(toastShown({ message: 'Text copied' }));
-    } catch {
-      dispatch(toastShown({ message: 'The text could not be copied', tone: 'error' }));
-    }
-  };
-
   const onAction = (action, message, value) => {
     if (action === 'react') react(message, value);
-    else if (action === 'copy') copy(message);
+    else if (action === 'copy') dispatch(copyText(message.text));
     else if (action === 'reply') dispatch(messagesActions.replyStarted({ id, message }));
     else if (action === 'edit') dispatch(messagesActions.editStarted({ id, message }));
     else setDialog({ type: action, message, at: Date.now() });

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { AI_ID } from '../ai/mention.js';
 import { isGroup } from '../conversations/conversationsSlice.js';
 import { useGetMembersQuery } from './groupsApi.js';
 
@@ -10,5 +11,8 @@ export function useNames(conversation) {
     const people = person ? [person] : [...(data?.members ?? []), ...(data?.former ?? [])];
     return new Map(people.map(({ id: userId, name }) => [userId, name]));
   }, [person, data]);
-  return useCallback((userId) => names.get(userId) ?? 'Someone', [names]);
+  return useCallback(
+    (userId) => (userId === AI_ID ? 'AI' : (names.get(userId) ?? 'Someone')),
+    [names],
+  );
 }

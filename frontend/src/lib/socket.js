@@ -1,6 +1,12 @@
 import { io } from 'socket.io-client';
+import { receiveChunk, restoreAssistant } from '../features/assistant/assistantActions.js';
+import { assistantActions } from '../features/assistant/assistantSlice.js';
 import { connectionLost, connectionReady } from '../features/connection/connectionSlice.js';
-import { messageChanged, restoreConnection } from '../features/messages/messageActions.js';
+import {
+  growReply,
+  messageChanged,
+  restoreConnection,
+} from '../features/messages/messageActions.js';
 import { sharedApi } from '../features/attachments/sharedApi.js';
 import { groupsApi } from '../features/groups/groupsApi.js';
 import { toastShown } from '../features/toast/toastSlice.js';
@@ -66,18 +72,23 @@ export function followSocket(store) {
     }
   }
 
+  function restore() {
+    store.dispatch(restoreConnection());
+    store.dispatch(restoreAssistant());
+  }
+
   socket.on('ready', () => {
     // Confirmations may have been lost with the old connection.
     confirmed.clear();
     store.dispatch(connectionReady());
     // Anything may have happened before this moment, also between loading the page and now.
     store.dispatch(api.util.invalidateTags(['Conversations']));
-    store.dispatch(restoreConnection());
+    restore();
   });
   window.addEventListener('online', () => {
     if (!isSignedIn()) return;
     // A short outage can fail requests without ending the socket, so "ready" would not come.
-    if (socket.connected) store.dispatch(restoreConnection());
+    if (socket.connected) restore();
     // An attempt that began without a network can hang for 20 seconds. Start a new one now.
     else socket.disconnect().connect();
   });
@@ -136,6 +147,20 @@ export function followSocket(store) {
     // If it is open, asking again finds out that it is gone.
     store.dispatch(api.util.invalidateTags(['Conversations']));
   });
+
+  // Answers of the AI in chats with other people. The finished one comes as a new message.
+  socket.on('ai:started', (payload) => store.dispatch(messagesActions.aiStarted(payload)));
+  socket.on('ai:chunk', (payload) => store.dispatch(growReply(payload)));
+  socket.on('ai:ended', (payload) => store.dispatch(messagesActions.aiEnded(payload)));
+  socket.on('ai:failed', ({ error }) =>
+    store.dispatch(
+      toastShown({ message: `The AI did not answer. ${error.message}`, tone: 'error' }),
+    ),
+  );
+  for (const name of ['started', 'ended', 'cleared']) {
+    socket.on(`assistant:${name}`, (payload) => store.dispatch(assistantActions[name](payload)));
+  }
+  socket.on('assistant:chunk', (payload) => store.dispatch(receiveChunk(payload)));
 
   let wasSignedIn = false;
   let lastConversations = null;

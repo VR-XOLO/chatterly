@@ -6,6 +6,7 @@ import {
   eraseMessage,
   findMessageById,
   hideMessage,
+  isAiMessage,
   isFileUsed,
   setReaction,
   toMessageView,
@@ -31,7 +32,7 @@ export function createActionService({ announcer, uploads, writeOnce }) {
       // Whether a message exists is nobody else's business.
       throw err instanceof AppError ? notFound() : err;
     });
-    if (message.seq < found.member.joinedSeq || message.type !== 'text') throw notFound();
+    if (message.seq < found.member.joinedSeq || message.type === 'system') throw notFound();
     return { message, ...found };
   }
 
@@ -77,6 +78,9 @@ export function createActionService({ announcer, uploads, writeOnce }) {
     async edit(userId, messageId, text) {
       const { message } = await findVisible(userId, messageId);
       requireSender(message, userId);
+      if (isAiMessage(message)) {
+        throw new AppError(403, 'NOT_EDITABLE', 'Answers of the AI cannot be edited');
+      }
       if (message.isForwarded) {
         throw new AppError(403, 'NOT_EDITABLE', 'Forwarded messages cannot be edited');
       }
@@ -143,6 +147,10 @@ export function createActionService({ announcer, uploads, writeOnce }) {
     async forward(userId, messageId, targets) {
       const { message } = await findVisible(userId, messageId);
       if (message.deletedAt) throw notFound();
+      // The copy would look like the words of a person.
+      if (isAiMessage(message)) {
+        throw new AppError(403, 'NOT_FORWARDABLE', 'Answers of the AI cannot be forwarded');
+      }
       // Checked before the first one is sent, so that a wrong chat does not stop it halfway.
       for (const { conversationId } of targets) {
         requireAccepted((await findForMember(conversationId, userId)).conversation);

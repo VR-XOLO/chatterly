@@ -7,6 +7,9 @@ import { conversationRemoved } from '../conversations/conversationsSlice.js';
  * items:      messages stored on the server, by seq
  * outbox:     messages written here that the server has not confirmed. Each is "queued",
  *             "sending" or "failed".
+ * replies:    answers of the AI that are being written, { id, askedBy, replyTo, text, isWaiting }.
+ *             isOld means it was here before the server was asked for them, so it knows better.
+ * ended:      ids of the last replies that ended. Whatever arrives late about them is ignored.
  * generation: grows when the list is replaced instead of extended
  */
 const newEntry = () => ({
@@ -16,6 +19,8 @@ const newEntry = () => ({
   hasOlder: false,
   older: 'idle',
   outbox: [],
+  replies: [],
+  ended: [],
   generation: 0,
 });
 
@@ -30,8 +35,11 @@ function merge(entry, incoming) {
 
   const confirmed = new Set(incoming.map((message) => message.clientId));
   entry.outbox = entry.outbox.filter((message) => !confirmed.has(message.clientId));
+  // A finished answer has the id of its reply as the clientId.
+  entry.replies = entry.replies.filter((reply) => !confirmed.has(reply.id));
 }
 
+const KEEP_ENDED = 20;
 const QUOTE_LENGTH = 200;
 
 /** The short copy of a message that a reply shows. The API stores the same one. */
@@ -115,6 +123,45 @@ const messagesSlice = createSlice({
       for (const [id, { outbox }] of Object.entries(state.byConversation)) {
         if (id !== state.activeId) state.byConversation[id] = { ...newEntry(), outbox };
       }
+    },
+
+    aiRequested: (state, { payload: id }) => {
+      for (const reply of state.byConversation[id]?.replies ?? []) reply.isOld = true;
+    },
+    aiLoaded: (state, { payload: { id, replies } }) => {
+      const entry = state.byConversation[id];
+      if (!entry) return;
+      const isOver = (reply) =>
+        entry.ended.includes(reply.id) || entry.items.some((item) => item.clientId === reply.id);
+      const known = new Map(entry.replies.map((reply) => [reply.id, reply]));
+      const loaded = replies
+        .filter((reply) => !isOver(reply))
+        .map((reply) => {
+          const text = known.get(reply.id)?.text ?? '';
+          return { ...reply, text: text.length > reply.text.length ? text : reply.text };
+        });
+      const ids = new Set(loaded.map((reply) => reply.id));
+      const started = entry.replies.filter((reply) => !reply.isOld && !ids.has(reply.id));
+      entry.replies = [...loaded, ...started];
+    },
+    aiStarted: (state, { payload: { id, reply } }) => {
+      const entry = state.byConversation[id];
+      if (!entry || entry.ended.includes(reply.id)) return;
+      const known = entry.replies.find((one) => one.id === reply.id);
+      if (known) known.isWaiting = reply.isWaiting;
+      else entry.replies.push(reply);
+    },
+    /** at is where the piece belongs. The same words can arrive twice after a reconnect. */
+    aiGrew: (state, { payload: { id, replyId, at, text } }) => {
+      const reply = state.byConversation[id]?.replies.find((one) => one.id === replyId);
+      if (!reply || at > reply.text.length || at + text.length <= reply.text.length) return;
+      reply.text = reply.text.slice(0, at) + text;
+    },
+    aiEnded: (state, { payload: { id, replyId } }) => {
+      const entry = state.byConversation[id];
+      if (!entry) return;
+      entry.replies = entry.replies.filter((reply) => reply.id !== replyId);
+      entry.ended = [...entry.ended, replyId].slice(-KEEP_ENDED);
     },
 
     messageQueued: (state, { payload: { id, message } }) => {
