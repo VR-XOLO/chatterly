@@ -191,6 +191,36 @@ describe('requests', () => {
   });
 });
 
+describe('addresses on Render', () => {
+  const PROXIES = '162.158.0.1, 10.0.0.1';
+  /** What is left of each sign-in limit, by its size. */
+  async function tryFrom(app, forwardedFor) {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('X-Forwarded-For', forwardedFor)
+      .send({ email: 'nobody@example.com', password: 'wrong password' })
+      .expect(401);
+    return Object.fromEntries(
+      [...res.headers.ratelimit.matchAll(/"(\d+)-in-15min"; r=(\d+)/g)].map((m) => [m[1], +m[2]]),
+    );
+  }
+
+  it('counts visitors of the site one by one', async () => {
+    const app = createTestApp({ TRUST_PROXY_HOPS: 4 });
+    await tryFrom(app, `203.0.113.1, 198.51.100.1, ${PROXIES}`);
+    // The same visitor through another server of Vercel, then somebody else.
+    expect(await tryFrom(app, `203.0.113.1, 198.51.100.2, ${PROXIES}`)).toMatchObject({ 10: 8 });
+    expect(await tryFrom(app, `203.0.113.2, 198.51.100.1, ${PROXIES}`)).toMatchObject({ 10: 9 });
+  });
+
+  it('counts requests that make up addresses', async () => {
+    const app = createTestApp({ TRUST_PROXY_HOPS: 4 });
+    await tryFrom(app, `1.1.1.1, 203.0.113.9, ${PROXIES}`);
+    const second = await tryFrom(app, `2.2.2.2, 203.0.113.9, ${PROXIES}`);
+    expect(second).toEqual({ 10: 9, 50: 49, 200: 199, 500: 498 });
+  });
+});
+
 describe('names', () => {
   it('cannot be invisible or turn the text around them', async () => {
     const rename = (name) => priya.send('patch', 'users/me', { name });

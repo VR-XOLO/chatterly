@@ -20,10 +20,9 @@ services:
         value: '24'
       - key: JWT_ACCESS_SECRET
         generateValue: true
-      # Render's own proxies, and Vercel's for visitors of the site. Check it after the first
-      # deployment, as README.md explains.
+      # Vercel, Cloudflare and two proxies of Render. Counted in the logs, as README.md explains.
       - key: TRUST_PROXY_HOPS
-        value: '1'
+        value: '4'
       # Render asks for these when the Blueprint is created.
       - key: MONGODB_URI
         sync: false

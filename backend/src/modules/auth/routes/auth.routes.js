@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../../middleware/auth.middleware.js';
-import { byAddress, createRateLimit } from '../../../middleware/rateLimit.middleware.js';
+import { byAddress, byCaller, createRateLimit } from '../../../middleware/rateLimit.middleware.js';
 import { validate } from '../../../middleware/validate.middleware.js';
 import { loginBody, registerBody, usernameQuery } from '../auth.validation.js';
 import { createAuthController } from '../controllers/auth.controller.js';
@@ -24,12 +24,15 @@ export function authRoutes({ env, realtime }) {
     limit({ windowMs: 15 * MINUTE, limit: 50, skipSuccessfulRequests: true }),
     // Checking a password is slow on purpose, so right ones count here too.
     limit({ windowMs: 15 * MINUTE, limit: 200 }),
+    // Holds when someone makes up a new address for every try.
+    limit({ windowMs: 15 * MINUTE, limit: 500, keyBy: byCaller, skipSuccessfulRequests: true }),
   ];
 
   router.post(
     '/register',
     validate({ body: registerBody }),
     limit({ windowMs: 60 * MINUTE, limit: 20 }),
+    limit({ windowMs: 60 * MINUTE, limit: 200, keyBy: byCaller }),
     controller.register,
   );
   router.post('/login', validate({ body: loginBody }), loginLimits, controller.login);

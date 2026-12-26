@@ -1,6 +1,6 @@
 # Chatterly
 
-A chat app for the browser: one-to-one and group chats with photos, files, replies, reactions and live ticks. Built with MongoDB, Express, React and Node, with Socket.IO for live updates. AI features with Gemini come next. [state.md](state.md) holds the plan, every decision and what is finished.
+A chat app for the browser: one-to-one and group chats with photos, files, replies, reactions and live ticks. Built with MongoDB, Express, React and Node, with Socket.IO for live updates. AI features with Gemini come next. Try it at https://chatterly-chat.vercel.app. The server sleeps when unused, so the first visit can take about a minute. [state.md](state.md) holds the plan, every decision and what is finished.
 
 ![A group chat on a wide screen, in the light theme](docs/chat-light.png)
 
@@ -87,7 +87,7 @@ GitHub Actions runs the same checks on every push to `main` and every pull reque
 **API on Render**
 
 1. New > Blueprint, then choose this repository. Render reads [render.yaml](render.yaml).
-2. Enter `MONGODB_URI`, and `CLIENT_ORIGIN` as the address of the Vercel site.
+2. Enter `MONGODB_URI`, the three Cloudinary values, and `CLIENT_ORIGIN` as the address of the Vercel site, without a slash at the end.
 3. In Atlas, allow access from Render's outbound IP addresses under Network Access.
 
 **Frontend on Vercel**
@@ -97,11 +97,11 @@ GitHub Actions runs the same checks on every push to `main` and every pull reque
 
 3. Add `VITE_SOCKET_URL` with the address of the API on Render. Live updates connect to it directly.
 
-Link previews use the project's production address on Vercel. With your own domain, set `SITE_URL`, for example `https://chatterly.example`.
+Link previews use the project's production address on Vercel. If the project has more than one address, or your own domain, set `SITE_URL` to the one people should use, and deploy again.
 
 **Check once after deploying**
 
-Rate limits count per visitor, so the API must know how many proxies are in front of it. Sign in on the Vercel address, find that request in Render's logs, and look at its `x-forwarded-for` header. Count the addresses from your own to the last one, both included, and set `TRUST_PROXY_HOPS` on Render to that number. Too low makes visitors share limits. Too high lets them fake their address.
+Rate limits count per visitor, so the API must know how many proxies are in front of it. Sign in on the Vercel address, find that request in Render's logs, and look at its `x-forwarded-for` header. Count the addresses from your own to the last one, both included, and set `TRUST_PROXY_HOPS` in [render.yaml](render.yaml) to that number. It is 4 with Vercel in front of Render. Too low makes visitors share limits. Too high lets them make up their address.
 
 If the API does not run at `chatterly-api.onrender.com`, change its address in the Content-Security-Policy of [frontend/vercel.json](frontend/vercel.json) too, both times.
 

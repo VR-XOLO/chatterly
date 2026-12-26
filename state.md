@@ -8,7 +8,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 |---|---|
 | Version in progress | v1 |
 | Current feature | F10 v1 release |
-| Status | F10 reviewed and tested, waiting for your review. Left for v1.0.0: F10-6, which needs the deployment. PDF and ZIP downloads still need a Cloudinary setting. Deployment (F0-7) is postponed. |
+| Status | F10 reviewed and tested, waiting for your review. Online at https://chatterly-chat.vercel.app. Left for v1.0.0 (F10-6): deploy the change of D58, set `SITE_URL`, then the pass on a phone and a laptop. PDF and ZIP downloads still need a Cloudinary setting. |
 | Last updated | 2026-12-26 |
 
 ## How we work
@@ -127,6 +127,7 @@ Agreed with you on 2026-12-26 unless marked.
 | D55 | A quote shows the start of an older message to people who joined later (F10) | Whoever replies chooses to show it, as with forwarding. The landing page says so. |
 | D56 | Browser tests run with the security headers of the live site (F10) | A content security policy that blocks something fails a test, not a visitor. |
 | D57 | Known sample accounts exist only in the temporary database (F10) | Nobody can sign in to the live site with a password from this repo. |
+| D58 | The API trusts 4 proxies, and signing in and registering have a second, generous limit for the address before the visitor's (F10) | Visitors come through Vercel, but anyone can also call Render directly, with one proxy less. Such a request can make up a visitor address, but not the one before it. |
 
 ### Defaults I chose
 

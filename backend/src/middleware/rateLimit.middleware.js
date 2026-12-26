@@ -3,6 +3,13 @@ import { AppError } from '../utils/AppError.js';
 
 export const byAddress = (req) => ipKeyGenerator(req.ip);
 
+/**
+ * The address one step before the visitor's: Vercel for visitors of the site. Requests sent
+ * straight to Render pass one proxy less, so they can make up a visitor address, but not this one.
+ * Many visitors share it, so limits that use it have to be generous.
+ */
+export const byCaller = (req) => ipKeyGenerator(req.ips[1] ?? req.ip);
+
 /** For routes behind requireAuth. Changing networks does not start a new count. */
 export const createUserLimit = (options) =>
   createRateLimit({ ...options, keyBy: (req) => req.userId });
