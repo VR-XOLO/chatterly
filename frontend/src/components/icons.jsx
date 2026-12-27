@@ -118,3 +118,28 @@ export const ThemeIcon = (props) => (
     <path d="M10 2.500v1.500M10 16v1.500M2.500 10H4M16 10h1.500M4.700 4.700l1 1M14.300 14.300l1 1M4.700 15.300l1-1M14.300 5.700l1-1" />
   </Icon>
 );
+
+export const MicrophoneIcon = (props) => (
+  <Icon {...props}>
+    <rect x="7" y="2.5" width="6" height="9.5" rx="3" />
+    <path d="M4 9.5a6 6 0 0 0 12 0M10 15.5v2" />
+  </Icon>
+);
+
+export const StopIcon = (props) => (
+  <Icon {...props}>
+    <rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor" />
+  </Icon>
+);
+
+export const PlayIcon = (props) => (
+  <Icon {...props}>
+    <path d="M6.5 4.2v11.6l9-5.8z" fill="currentColor" />
+  </Icon>
+);
+
+export const PauseIcon = (props) => (
+  <Icon {...props}>
+    <path d="M7 5v10M13 5v10" strokeWidth="3" />
+  </Icon>
+);

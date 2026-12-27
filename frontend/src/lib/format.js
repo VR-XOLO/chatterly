@@ -16,6 +16,12 @@ export function formatListTime(value, now = new Date()) {
 
 export const formatTime = (value) => time.format(new Date(value));
 
+/** The length of a recording, as in 1:05. */
+export function formatDuration(seconds) {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
 export const isSameDay = (a, b) => startOfDay(a) === startOfDay(b);
 
 const dayThisYear = new Intl.DateTimeFormat(undefined, {

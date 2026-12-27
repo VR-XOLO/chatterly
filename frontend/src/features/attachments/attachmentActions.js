@@ -2,6 +2,7 @@ import { checkFile, MAX_FILES } from '../../lib/files.js';
 import { uploadFile } from '../../lib/upload.js';
 import { settingsApi } from '../settings/settingsApi.js';
 import { toastShown } from '../toast/toastSlice.js';
+import { stopVoice } from '../voice/player.js';
 import { attachmentsActions as actions, selectAttachments } from './attachmentsSlice.js';
 
 /** What cannot go into the store: { file, abort } by key. */
@@ -79,12 +80,35 @@ export const attachFiles = (id, files) => async (dispatch, getState) => {
   await Promise.all(added.map(({ item }) => dispatch(upload(id, item))));
 };
 
+/** Puts a finished recording next to the text field, where it can be heard before it is sent. */
+export const attachRecording =
+  (id, { blob, format, duration, peaks }) =>
+  (dispatch, getState) => {
+    // Signing out also ends a recording.
+    if (!getState().session?.user) return;
+    const item = {
+      key: crypto.randomUUID(),
+      kind: 'voice',
+      format,
+      name: `Voice message.${format}`,
+      bytes: blob.size,
+      status: 'uploading',
+      progress: 0,
+      previewUrl: URL.createObjectURL(blob),
+      ...{ duration, peaks },
+    };
+    running.set(item.key, { file: blob });
+    dispatch(actions.added({ id, items: [item] }));
+    dispatch(upload(id, item));
+  };
+
 export const retryUpload = (id, item) => upload(id, item);
 
 /** Also cancels. What already arrived is deleted by the API after a day. */
 export const removeAttachment = (id, item) => (dispatch) => {
   running.get(item.key)?.abort?.abort();
   running.delete(item.key);
+  stopVoice(item.previewUrl);
   URL.revokeObjectURL(item.previewUrl);
   dispatch(actions.removed({ id, key: item.key }));
 };
@@ -94,8 +118,9 @@ export const takeAttachments = (id) => (dispatch, getState) => {
   const items = selectAttachments(getState(), id);
   items.forEach(({ key }) => running.delete(key));
   dispatch(actions.cleared(id));
-  return items.map(({ kind, name, bytes, format, width, height, previewUrl, publicId }) => ({
-    ...{ kind, name, bytes, format, width, height, publicId },
+  return items.map(({ kind, name, bytes, format, publicId, previewUrl, ...item }) => ({
+    ...{ kind, name, bytes, format, publicId },
+    ...{ width: item.width, height: item.height, duration: item.duration, peaks: item.peaks },
     thumbUrl: previewUrl,
   }));
 };

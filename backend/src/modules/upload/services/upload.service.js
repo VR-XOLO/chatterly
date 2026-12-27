@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AppError } from '../../../utils/AppError.js';
 import { Upload } from '../models/upload.model.js';
-import { UPLOAD_KINDS } from '../upload.validation.js';
+import { MESSAGE_KINDS, UPLOAD_KINDS } from '../upload.validation.js';
 
 const ABANDONED_AFTER_MS = 24 * 60 * 60_000;
 const CLEANUP_BATCH = 200;
@@ -85,7 +85,7 @@ export function createUploadService({ storage, logger }) {
     },
 
     /**
-     * Checks files for a message, given as [{ publicId, name }], and returns what to store.
+     * Checks files for a message, given as [{ publicId, name, voice? }], and returns what to store.
      * They are still unused afterwards, until claim.
      */
     async prepare(userId, items) {
@@ -95,21 +95,25 @@ export function createUploadService({ storage, logger }) {
       const records = await Upload.find({
         publicId: { $in: ids },
         userId,
-        kind: { $in: ['image', 'file'] },
+        kind: { $in: MESSAGE_KINDS },
         status: 'pending',
       }).lean();
       const kindOf = new Map(records.map(({ publicId, kind }) => [publicId, kind]));
       if (kindOf.size !== ids.length) throw notFound();
 
-      const inspect = async (kind) => {
-        const ofKind = ids.filter((id) => kindOf.get(id) === kind);
-        if (ofKind.length === 0) return [];
-        return [...(await store.inspectMany(ofKind, UPLOAD_KINDS[kind].resource))];
+      // The length and the waveform come with voice messages, and with nothing else.
+      if (items.some((item) => Boolean(item.voice) !== (kindOf.get(item.publicId) === 'voice'))) {
+        throw new AppError(400, 'UPLOAD_REJECTED', 'This is not a voice message');
+      }
+
+      const inspect = async (resource) => {
+        const some = ids.filter((id) => UPLOAD_KINDS[kindOf.get(id)].resource === resource);
+        return some.length === 0 ? [] : [...(await store.inspectMany(some, resource))];
       };
-      const found = new Map((await Promise.all(['image', 'file'].map(inspect))).flat());
+      const found = new Map((await Promise.all(['image', 'raw'].map(inspect))).flat());
 
       return Promise.all(
-        items.map(async ({ publicId, name }) => {
+        items.map(async ({ publicId, name, voice }) => {
           const kind = kindOf.get(publicId);
           const file = found.get(publicId);
           if (!file) throw notFound();
@@ -125,6 +129,7 @@ export function createUploadService({ storage, logger }) {
             name: honestName(name, format),
             bytes,
             format,
+            ...voice,
             ...(kind === 'image'
               ? { width, height, ...store.imageUrls(publicId, { version, format }) }
               : { url: store.fileUrl(publicId, version) }),

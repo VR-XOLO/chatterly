@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button } from '../../components/Button.jsx';
-import { AttachIcon, EmojiIcon, SendIcon } from '../../components/icons.jsx';
+import { AttachIcon, EmojiIcon, MicrophoneIcon, SendIcon } from '../../components/icons.jsx';
 import { ACCEPT } from '../../lib/files.js';
+import { cn } from '../../lib/cn.js';
 import { hasTouchKeyboard } from '../../lib/hooks.js';
 import { mentionsAi } from '../ai/mention.js';
 import { attachFiles, takeAttachments } from '../attachments/attachmentActions.js';
@@ -13,6 +14,9 @@ import { faceOf } from '../conversations/conversationsSlice.js';
 import { EmojiPanel } from '../emoji/EmojiPanel.jsx';
 import { useGetGifKeyQuery } from '../gifs/gifsApi.js';
 import { useTypingSignal } from '../typing/useTypingSignal.js';
+import { canRecord } from '../voice/recorder.js';
+import { RecordingBar } from '../voice/RecordingBar.jsx';
+import { useRecorder } from '../voice/useRecorder.js';
 import { ComposingBanner } from './ComposingBanner.jsx';
 import { isSendKey, useGrowingField } from './field.js';
 import { saveEdit, send } from './messageActions.js';
@@ -60,6 +64,18 @@ export function Composer({ conversation }) {
   const { data: gifs } = useGetGifKeyQuery();
   const hasGifs = Boolean(gifs?.key) && !isEditing;
   const emojiLabel = hasGifs ? 'Emoji and GIFs' : 'Emoji';
+  const recorder = useRecorder(id);
+  const isRecording = recorder.now !== null;
+  // The field is hidden while recording. Afterwards the keyboard goes on from there.
+  const wasRecording = useRef(false);
+  useEffect(() => {
+    if (wasRecording.current && !isRecording && !hasTouchKeyboard()) field.current.focus();
+    wasRecording.current = isRecording;
+  }, [isRecording]);
+  const offersRecording = !hasContent && !isEditing && canRecord();
+  const sendLabel = offersRecording ? 'Record a voice message' : 'Send';
+  const mainLabel = isEditing ? undefined : sendLabel;
+
   const emojiButton = useRef(null);
   const [isEmojiOpen, setEmojiOpen] = useState(false);
   const nextCursor = useRef(null);
@@ -164,7 +180,10 @@ export function Composer({ conversation }) {
         <div className="rounded-lg bg-surface p-1.5 outline-line-strong focus-within:outline-[1.5px]">
           {composing && <ComposingBanner conversation={conversation} composing={composing} />}
           <AttachmentTray id={id} items={files} />
-          <div className="relative flex items-end gap-1.5">
+          {isRecording && (
+            <RecordingBar now={recorder.now} onCancel={recorder.cancel} onStop={recorder.finish} />
+          )}
+          <div className={cn('relative items-end gap-1.5', isRecording ? 'hidden' : 'flex')}>
             {mentions.element}
             <Button
               variant="ghost"
@@ -217,17 +236,20 @@ export function Composer({ conversation }) {
               onPaste={onPaste}
               className="block max-h-40 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.75 outline-none placeholder:text-muted pointer-coarse:text-[1rem]"
             />
+            {/* One button for all, so the keyboard stays on it after sending. */}
             <Button
-              type="submit"
+              type={offersRecording ? 'button' : 'submit'}
               variant="primary"
               className={isEditing ? 'min-h-11' : 'size-11 px-0!'}
-              aria-label={isEditing ? undefined : 'Send'}
-              title={isEditing ? undefined : 'Send'}
-              disabled={!canSend}
+              aria-label={mainLabel}
+              title={mainLabel}
+              disabled={!canSend && !offersRecording}
               // Keeps the focus in the field, and with it the keyboard on phones.
               onPointerDown={(event) => event.preventDefault()}
+              // The second half of a double click on "Send" must not start a recording.
+              onClick={(event) => offersRecording && event.detail < 2 && recorder.start()}
             >
-              {isEditing ? 'Save' : <SendIcon />}
+              {isEditing ? 'Save' : offersRecording ? <MicrophoneIcon /> : <SendIcon />}
             </Button>
           </div>
         </div>

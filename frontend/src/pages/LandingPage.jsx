@@ -19,6 +19,10 @@ const FEATURES = [
     'Up to 10 in one message, each up to 10 MB. Everything shared in a chat is also listed in one place.',
   ],
   [
+    'Voice messages',
+    'Record up to 5 minutes and listen before you send. Play them at up to twice the speed, or jump to any part.',
+  ],
+  [
     'Emoji and GIFs',
     'Search every emoji by name, for messages and reactions, or send a GIF from KLIPY. A click stops a GIF that distracts you.',
   ],
@@ -60,9 +64,9 @@ function Privacy() {
           <h3 className="text-lg font-bold">What is protected</h3>
           <p className="mt-1">
             Messages and files are encrypted on their way between your browser and the server.
-            Messages are stored with MongoDB Atlas, photos and files with Cloudinary. Your password
-            is stored only as a hash, which cannot be turned back into the password. The location
-            that phones save in photos is removed.
+            Messages are stored with MongoDB Atlas, photos, files and voice messages with
+            Cloudinary. Your password is stored only as a hash, which cannot be turned back into the
+            password. The location that phones save in photos is removed.
           </p>
         </div>
         <div>
@@ -70,8 +74,8 @@ function Privacy() {
           <p className="mt-1">
             Anyone with an account can find your name, username, photo and the text about you. Your
             email address is never shown, but someone who already knows it can find you by it.
-            Photos and files have long, random web addresses, and anyone who is given such an
-            address can open the file.
+            Photos, files and voice messages have long, random web addresses, and anyone who is
+            given such an address can open the file.
           </p>
           <p className="mt-2">
             GIFs come straight from KLIPY to your browser. KLIPY therefore receives your internet
@@ -84,8 +88,8 @@ function Privacy() {
           <p className="mt-1">
             AI is off in every chat until someone in it turns it on, and in groups only an admin
             can. Everyone in the chat sees that it is on. From then on, messages can be sent to
-            Google Gemini when someone writes @ai or asks for a summary. Earlier messages, photos
-            and files stay out.
+            Google Gemini when someone writes @ai or asks for a summary. Earlier messages, photos,
+            files and voice messages stay out.
           </p>
           <p className="mt-2">
             What you write to the AI assistant goes to Google Gemini too, and stays stored until you

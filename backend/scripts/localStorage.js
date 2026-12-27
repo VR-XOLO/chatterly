@@ -1,6 +1,12 @@
 import { createServer } from 'node:http';
 
-const TYPES = { png: 'image/png', pdf: 'application/pdf', txt: 'text/plain' };
+const TYPES = {
+  png: 'image/png',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  m4a: 'audio/mp4',
+  webm: 'video/webm',
+};
 
 /** Behaves like src/config/cloudinary.js, but keeps files in memory. Knows only PNG images. */
 export function createLocalStorage(port) {
@@ -44,9 +50,18 @@ export function createLocalStorage(port) {
     }
     const publicId = req.url.slice(1);
     const file = files.get(publicId);
-    res.writeHead(file ? 200 : 404, {
-      'Content-Type': TYPES[file?.format ?? publicId.split('.').pop()] ?? 'text/plain',
-    });
+    const type = TYPES[file?.format ?? publicId.split('.').pop()] ?? 'text/plain';
+    // Players ask for parts, and cannot jump when they do not get them.
+    const [, from] = req.headers.range?.match(/^bytes=(\d+)-/) ?? [];
+    if (file && from !== undefined) {
+      res.writeHead(206, {
+        'Content-Type': type,
+        'Content-Range': `bytes ${from}-${file.bytes - 1}/${file.bytes}`,
+      });
+      res.end(file.content.subarray(Number(from)));
+      return;
+    }
+    res.writeHead(file ? 200 : 404, { 'Content-Type': type });
     res.end(file?.content);
   }).listen(port);
 

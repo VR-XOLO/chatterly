@@ -1,6 +1,7 @@
 import { sharedApi } from '../attachments/sharedApi.js';
 import { conversationsReceived, positionsRaised } from '../conversations/conversationsSlice.js';
 import { toastShown } from '../toast/toastSlice.js';
+import { stopVoice } from '../voice/player.js';
 import { messagesApi } from './messagesApi.js';
 import {
   messagesActions as actions,
@@ -91,7 +92,12 @@ function toBody(attachments) {
     const { name, url, thumbUrl, width, height } = first;
     return { gif: { name, url, thumbUrl, width, height } };
   }
-  return { attachments: attachments.map(({ publicId, name }) => ({ publicId, name })) };
+  return {
+    attachments: attachments.map(({ kind, publicId, name, duration, peaks }) => ({
+      ...{ publicId, name },
+      ...(kind === 'voice' && { voice: { duration, peaks } }),
+    })),
+  };
 }
 
 /** Sends waiting messages one after the other, so they arrive in the order they were written. */
@@ -118,7 +124,10 @@ const flush = (id) => async (dispatch, getState) => {
     if (data) {
       dispatch(actions.messagesReceived({ id, messages: [data.message] }));
       dispatch(conversationsReceived([data.conversation]));
-      attachments.forEach(({ thumbUrl }) => URL.revokeObjectURL(thumbUrl));
+      attachments.forEach(({ thumbUrl }) => {
+        stopVoice(thumbUrl);
+        URL.revokeObjectURL(thumbUrl);
+      });
       if (attachments.length > 0) {
         dispatch(sharedApi.util.invalidateTags([{ type: 'Shared', id }]));
       }

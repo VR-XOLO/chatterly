@@ -3,14 +3,16 @@ import { Button } from '../../components/Button.jsx';
 import { FileIcon } from '../../components/icons.jsx';
 import { Progress } from '../../components/Progress.jsx';
 import { formatBytes } from '../../lib/files.js';
+import { VoicePlayer } from '../voice/VoicePlayer.jsx';
 import { removeAttachment, retryUpload } from './attachmentActions.js';
 
 function Item({ id, item }) {
   const dispatch = useDispatch();
   const { kind, name, status } = item;
+  const isVoice = kind === 'voice';
   return (
     <li className="flex items-center gap-2.5 py-1.5">
-      {kind === 'image' ? (
+      {isVoice ? null : kind === 'image' ? (
         <img src={item.previewUrl} alt="" className="size-10 shrink-0 rounded-sm object-cover" />
       ) : (
         <span className="grid size-10 shrink-0 place-items-center rounded-sm bg-panel text-muted">
@@ -18,11 +20,17 @@ function Item({ id, item }) {
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate">{name}</p>
+        {isVoice ? (
+          <VoicePlayer src={item.previewUrl} duration={item.duration} peaks={item.peaks} />
+        ) : (
+          <p className="truncate">{name}</p>
+        )}
         {status === 'uploading' && (
           <Progress label={`Uploading ${name}`} value={item.progress} className="mt-1.5" />
         )}
-        {status === 'ready' && <p className="text-sm text-muted">{formatBytes(item.bytes)}</p>}
+        {status === 'ready' && !isVoice && (
+          <p className="text-sm text-muted">{formatBytes(item.bytes)}</p>
+        )}
         {status === 'failed' && <p className="text-sm text-error">Not uploaded</p>}
       </div>
       {status === 'failed' && (

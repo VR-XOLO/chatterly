@@ -10,7 +10,7 @@ function isOurFile() {
 
 const attachmentSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ['image', 'file', 'gif'], required: true },
+    kind: { type: String, enum: ['image', 'file', 'gif', 'voice'], required: true },
     publicId: { type: String, required: isOurFile },
     name: { type: String, required: true },
     bytes: { type: Number, required: isOurFile },
@@ -22,6 +22,9 @@ const attachmentSchema = new mongoose.Schema(
     viewUrl: String,
     // For a GIF, a picture that does not move.
     thumbUrl: String,
+    // Voice messages only: seconds, and how loud each part is, from 0 to 100.
+    duration: Number,
+    peaks: { type: [Number], default: undefined },
   },
   { _id: false },
 );

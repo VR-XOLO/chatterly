@@ -30,7 +30,12 @@ export const UPLOAD_KINDS = {
     ],
     maxBytes: 10 * MB,
   },
+  // Recorded in the browser. Which of these it can record differs, but all of them can play.
+  voice: { folder: 'voice', resource: 'raw', formats: ['m4a', 'webm', 'ogg'], maxBytes: 10 * MB },
 };
+
+/** What can go into a message. */
+export const MESSAGE_KINDS = ['image', 'file', 'voice'];
 
 export const signatureBody = z
   .object({

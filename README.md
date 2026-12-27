@@ -11,6 +11,7 @@ A chat app for the browser: one-to-one and group chats with photos, files, repli
 - Find people by username. A first message arrives as a request that can be accepted or declined.
 - Groups of up to 100 people, with admins.
 - Photos and files, uploaded straight from the browser to Cloudinary.
+- Voice messages with a waveform, recorded in the browser.
 - Emoji with search and skin tones, and GIFs from KLIPY.
 - Reply, edit, delete, react and forward.
 - Typing, online and last seen, and sent, delivered and read ticks.

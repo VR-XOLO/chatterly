@@ -7,7 +7,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 | | |
 |---|---|
 | Version in progress | v3 |
-| Current feature | C6 GIFs |
+| Current feature | C2 Voice messages |
 | Status | v2.0.0 is online at https://chatterly-chat.vercel.app. The redesign and v3 are on the branch `redesign`, not online yet. |
 | Last updated | 2026-12-27 |
 
@@ -52,7 +52,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 | v3 | C6 GIFs | Done |
 | v3 | C3 Status updates | Not started |
 | v3 | C1 Voice and video calls | Not started |
-| v3 | C2 Voice messages | Not started |
+| v3 | C2 Voice messages | Done |
 | v3 | C4 v3 release | Not started |
 
 ## Needed from you
@@ -159,6 +159,10 @@ Agreed with you on 2026-12-26 unless marked.
 | D84 | KLIPY for GIFs (C6), chosen by the owner | Google closed Tenor's API on 2026-06-30. GIPHY charges for a production key, KLIPY says it does not. |
 | D85 | The browser searches KLIPY directly, so its key is visible to signed-in people (C6) | KLIPY's integration requirements forbid sending requests through a server, and caching, without written approval. The key can only read GIFs. The worst misuse is using up its requests, and it can be replaced in their Partner Panel. |
 | D86 | A GIF is stored as an address, which must be on static.klipy.com, static1 or static2 (C6) | Everyone in a chat loads it, so any other address would let a sender learn the readers' IP addresses. KLIPY also forbids keeping copies. If KLIPY removes a GIF, it disappears from old messages. |
+| D87 | Voice messages are recorded as AAC where the browser can, otherwise as WebM or Ogg with Opus (C2) | Every browser plays AAC. Firefox cannot record it. AAC files are about three times larger here, at most a few MB for 5 minutes. |
+| D88 | Voice messages are stored as raw files, without converting them (C2) | Cloudinary counts conversions against the free limit. Playing, jumping and speed work without. |
+| D89 | The browser measures the length and the waveform (C2) | WebM recordings do not contain their length, and measuring on the server needs ffmpeg. A sender could lie, which only makes their own message look odd. The API checks the limits. |
+| D90 | One player for the whole app, outside of React (C2) | The message list removes rows that scroll away, and the sound must not stop with them. It also makes sure only one plays. |
 
 ### Defaults I chose
 
@@ -570,10 +574,10 @@ One-to-one only. Group calls need a media server and are out of scope.
 
 ### C2 Voice messages
 
-- [ ] **C2-1 FE** Record with timer, cancel and preview. Handle denied microphone access.
-- [ ] **C2-2 BE** Audio attachments with duration and waveform data.
-- [ ] **C2-3 FE** Player with waveform, seek and speed. Only one plays at a time.
-- [ ] **C2-4 TEST** Recording formats across Chrome, Firefox and Safari.
+- [x] **C2-1 FE** Record with timer, cancel and preview. Handle denied microphone access. Up to 5 minutes. Leaving the chat keeps the recording next to its text field.
+- [x] **C2-2 BE** Audio attachments with duration and waveform data.
+- [x] **C2-3 FE** Player with waveform, seek and speed. Only one plays at a time.
+- [ ] **C2-4 TEST** Recording formats across Chrome, Firefox and Safari. Done in Chrome: API and frontend tests, E2E with a made-up microphone, and both formats played from Cloudinary. Open: a try by hand in Firefox and on an iPhone.
 
 ### C3 Status updates
 
@@ -630,3 +634,4 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-27 | Redesign built on the branch `redesign`, from a mockup the owner approved. New: search and filters above the chats, which also look through chats that were not loaded yet. On wide screens the info panel stays open when switching chats |
 | 2026-12-27 | v3 started, in the order the owner asked for: emoji and profile photos, GIFs, status. C5 built. Also fixed: the content security policy blocked a font of the redesign |
 | 2026-12-27 | C5 and C6 approved. C6 built. Changed from the plan: KLIPY's terms ask for searches from the browser, so the API hands out the key and checks addresses (D85, D86). Also fixed: a long-press test froze jsdom's animation frames, so `actions.test.jsx` failed now and then on a busy computer |
+| 2026-12-27 | The redesign, C5 and C6 merged into `main` and online, checks passed. The owner chose C2 next, before C3 and C1. C2 built, approved and merged into `main`. Open: the try in Firefox and on an iPhone (C2-4) |

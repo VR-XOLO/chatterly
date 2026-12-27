@@ -41,10 +41,12 @@ export function summarize({ senderId, text, attachments = [], deletedAt, isDelet
   if (attachments.length === 0) return text;
   if (attachments[0].kind === 'gif') return text ? `GIF: ${text}` : 'GIF';
   const files = attachments.filter(({ kind }) => kind === 'file');
-  const photos = attachments.length - files.length;
+  const voices = attachments.filter(({ kind }) => kind === 'voice').length;
+  const photos = attachments.length - files.length - voices;
   const parts = [
     photos > 0 && plural(photos, 'Photo', 'photos'),
     files.length > 0 && plural(files.length, files[0].name, 'files'),
+    voices > 0 && plural(voices, 'Voice message', 'voice messages'),
   ].filter(Boolean);
   return `${parts.join(' and ')}${text ? `: ${text}` : ''}`;
 }

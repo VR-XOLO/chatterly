@@ -8,6 +8,8 @@ async function choose(page, text, item, role = 'menuitem') {
 }
 
 test('reply, react, edit, delete and forward are seen live', async ({ browser, request }) => {
+  // Many steps on two screens. All suites at the same time can take it past 30 seconds.
+  test.slow();
   const { person, chat, say } = prepare(request);
   const [priya, omar] = [await person('Priya Nair'), await person('Omar Haddad')];
   const lena = await person('Lena Fischer');

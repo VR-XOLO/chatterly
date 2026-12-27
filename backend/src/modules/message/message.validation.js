@@ -17,7 +17,13 @@ const name = z
   .transform((value) => value.replace(/[\p{Cc}\p{Cf}/\\]/gu, ' ').trim())
   .pipe(z.string().min(1).max(200));
 
-const attachment = z.object({ publicId: z.string().max(300), name });
+// Measured by the browser that recorded it. Wrong numbers only make the message look odd.
+const voice = z.object({
+  duration: z.number().min(0).max(600),
+  peaks: z.array(z.number().int().min(0).max(100)).min(1).max(64),
+});
+
+const attachment = z.object({ publicId: z.string().max(300), name, voice: voice.optional() });
 
 // Everyone in the chat loads these addresses, so they may lead only to KLIPY's own files.
 const klipyFile = z

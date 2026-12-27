@@ -17,6 +17,7 @@ import { MessageRow } from './MessageRow.jsx';
 import { receiptOf } from './receiptOf.js';
 import { messagesActions, selectMessages } from './messagesSlice.js';
 import { useMessageActions } from './useMessageActions.jsx';
+import { stopVoice } from '../voice/player.js';
 import { buildRows, isGapLoaded } from './rows.js';
 
 /** With fewer, reading them is as quick. */
@@ -82,6 +83,9 @@ function LoadedMessages({ conversation, entry, canRead }) {
   useEffect(() => {
     if (isReading && hasUnread) dispatch(read(id, newestSeq));
   }, [dispatch, id, isReading, hasUnread, newestSeq]);
+
+  // Voice messages play on while scrolling, but not in another chat.
+  useEffect(() => () => stopVoice(), [id]);
 
   // A reaction, an edit or more words of an answer can make the last message taller. Stay at the
   // end if it was visible.

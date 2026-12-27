@@ -10,6 +10,7 @@ import { AiProgress, AiText } from '../ai/AiText.jsx';
 import { FileRow } from '../attachments/FileRow.jsx';
 import { GifView } from '../gifs/GifView.jsx';
 import { PhotoGrid } from '../attachments/PhotoGrid.jsx';
+import { VoicePlayer } from '../voice/VoicePlayer.jsx';
 import { Quote } from './Quote.jsx';
 import { Receipt } from './Receipt.jsx';
 import { useLongPress } from './useLongPress.js';
@@ -122,6 +123,7 @@ export function MessageRow({
   const { isMine, status, attachments, replyTo, deletedAt } = row;
   const photos = attachments.filter(({ kind }) => kind === 'image');
   const files = attachments.filter(({ kind }) => kind === 'file');
+  const voices = attachments.filter(({ kind }) => kind === 'voice');
   const gif = attachments.find(({ kind }) => kind === 'gif');
   const hasPicture = photos.length > 0 || Boolean(gif);
   const isAnswering = status === 'answering';
@@ -220,6 +222,15 @@ export function MessageRow({
                 <PhotoGrid photos={photos} onOpen={(photo) => onOpenPhoto(photo)} />
               )}
               {gif && <GifView gif={gif} />}
+              {voices.map(({ url, thumbUrl, duration, peaks }, index) => (
+                <VoicePlayer
+                  key={index}
+                  // Before it is sent, it plays from this device.
+                  src={url ?? thumbUrl}
+                  duration={duration}
+                  peaks={peaks}
+                />
+              ))}
               {files.map((file, index) => (
                 <div
                   key={index}
