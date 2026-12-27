@@ -51,6 +51,7 @@ export default defineConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'warn',
         RATE_LIMITS: 'off',
+        KLIPY_API_KEY: 'e2e', // gifs.spec.js answers in place of KLIPY.
       },
       timeout: 300_000, // The first run ever downloads MongoDB.
       stdout: 'pipe',

@@ -51,3 +51,6 @@ function subscribeToWidth(onChange) {
 export const useIsWide = () => useSyncExternalStore(subscribeToWidth, () => wideScreen().matches);
 
 export const hasTouchKeyboard = () => window.matchMedia('(pointer: coarse)').matches;
+
+/** Whether someone asked their device for less motion. */
+export const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

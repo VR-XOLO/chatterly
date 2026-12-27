@@ -11,6 +11,7 @@ A chat app for the browser: one-to-one and group chats with photos, files, repli
 - Find people by username. A first message arrives as a request that can be accepted or declined.
 - Groups of up to 100 people, with admins.
 - Photos and files, uploaded straight from the browser to Cloudinary.
+- Emoji with search and skin tones, and GIFs from KLIPY.
 - Reply, edit, delete, react and forward.
 - Typing, online and last seen, and sent, delivered and read ticks.
 - Messages written offline wait, and go out in order when the connection returns.
@@ -115,7 +116,7 @@ GitHub Actions runs the same checks on every push to `main` and every pull reque
 **API on Render**
 
 1. New > Blueprint, then choose this repository. Render reads [render.yaml](render.yaml).
-2. Enter `MONGODB_URI`, the three Cloudinary values, `GOOGLE_GEMINI_API_KEY` if you want AI features, and `CLIENT_ORIGIN` as the address of the Vercel site, without a slash at the end.
+2. Enter `MONGODB_URI`, the three Cloudinary values, `GOOGLE_GEMINI_API_KEY` if you want AI features, `KLIPY_API_KEY` if you want GIFs, and `CLIENT_ORIGIN` as the address of the Vercel site, without a slash at the end.
 3. In Atlas, allow access from Render's outbound IP addresses under Network Access.
 4. If your Gemini key belongs to a project with billing, set `GEMINI_TIER` to `paid` in [render.yaml](render.yaml). The app tells people what Google may do with their messages, so this has to be true.
 

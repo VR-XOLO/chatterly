@@ -31,6 +31,8 @@ const schema = z
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
+    // GIFs are switched off while this is empty. Browsers get it, see gif.routes.js.
+    KLIPY_API_KEY: z.string().optional(),
     // AI is switched off while the key is empty.
     GOOGLE_GEMINI_API_KEY: z.string().optional(),
     GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),

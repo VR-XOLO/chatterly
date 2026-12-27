@@ -39,6 +39,7 @@ export function summarize({ senderId, text, attachments = [], deletedAt, isDelet
   // One line has no room for the Markdown of an answer.
   if (senderId === AI_ID) return text.replace(/[*`#|>]+/g, '').trim();
   if (attachments.length === 0) return text;
+  if (attachments[0].kind === 'gif') return text ? `GIF: ${text}` : 'GIF';
   const files = attachments.filter(({ kind }) => kind === 'file');
   const photos = attachments.length - files.length;
   const parts = [

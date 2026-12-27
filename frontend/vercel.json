@@ -14,7 +14,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-3l1gUkBEgQW8cJWai00AeXTj88nIphhOUOQKbhslWE8='; img-src 'self' blob: data: https://res.cloudinary.com; connect-src 'self' https://chatterly-api.onrender.com wss://chatterly-api.onrender.com https://api.cloudinary.com https://res.cloudinary.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-3l1gUkBEgQW8cJWai00AeXTj88nIphhOUOQKbhslWE8='; img-src 'self' blob: data: https://res.cloudinary.com https://static.klipy.com https://static1.klipy.com https://static2.klipy.com; connect-src 'self' https://chatterly-api.onrender.com wss://chatterly-api.onrender.com https://api.cloudinary.com https://res.cloudinary.com https://api.klipy.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },

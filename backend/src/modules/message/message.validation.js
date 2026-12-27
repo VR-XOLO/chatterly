@@ -11,16 +11,26 @@ export const messageFields = {
   clientId: z.uuid(),
 };
 
-const attachment = z.object({
-  publicId: z.string().max(300),
-  name: z
-    .string()
-    // Control characters and slashes have no place in a file name.
-    .transform((value) => value.replace(/[\p{Cc}\p{Cf}/\\]/gu, ' ').trim())
-    .pipe(z.string().min(1).max(200)),
-});
+const name = z
+  .string()
+  // Control characters and slashes have no place in a file name.
+  .transform((value) => value.replace(/[\p{Cc}\p{Cf}/\\]/gu, ' ').trim())
+  .pipe(z.string().min(1).max(200));
 
-/** Files can go without text. */
+const attachment = z.object({ publicId: z.string().max(300), name });
+
+// Everyone in the chat loads these addresses, so they may lead only to KLIPY's own files.
+const klipyFile = z
+  .string()
+  .max(500)
+  .regex(
+    /^https:\/\/static[12]?\.klipy\.com\/[\w./-]+(\?[\w=&.%-]*)?$/,
+    'This is not a GIF of KLIPY',
+  );
+const side = z.number().int().min(1).max(5000);
+const gif = z.object({ name, url: klipyFile, thumbUrl: klipyFile, width: side, height: side });
+
+/** Files and GIFs can go without text. */
 export const messageBody = z
   .object({
     ...messageFields,
@@ -30,11 +40,16 @@ export const messageBody = z
       .max(10, 'Send up to 10 files at once')
       .refine((all) => new Set(all.map((a) => a.publicId)).size === all.length, 'Sent twice')
       .default([]),
+    gif: gif.optional(),
     replyToId: messageId.optional(),
   })
-  .refine(({ text, attachments }) => text !== '' || attachments.length > 0, {
+  .refine(({ text, attachments, gif }) => text !== '' || attachments.length > 0 || gif, {
     path: ['text'],
     message: 'Write a message',
+  })
+  .refine(({ attachments, gif }) => !gif || attachments.length === 0, {
+    path: ['gif'],
+    message: 'Send the GIF and the files one after the other',
   });
 
 const seq = z.coerce.number().int().min(0);

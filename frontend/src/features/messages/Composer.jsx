@@ -11,6 +11,7 @@ import { AttachmentTray } from '../attachments/AttachmentTray.jsx';
 import { useFileDrop } from '../attachments/useFileDrop.js';
 import { faceOf } from '../conversations/conversationsSlice.js';
 import { EmojiPanel } from '../emoji/EmojiPanel.jsx';
+import { useGetGifKeyQuery } from '../gifs/gifsApi.js';
 import { useTypingSignal } from '../typing/useTypingSignal.js';
 import { ComposingBanner } from './ComposingBanner.jsx';
 import { isSendKey, useGrowingField } from './field.js';
@@ -56,6 +57,9 @@ export function Composer({ conversation }) {
   };
   const isDropping = useFileDrop(attach);
 
+  const { data: gifs } = useGetGifKeyQuery();
+  const hasGifs = Boolean(gifs?.key) && !isEditing;
+  const emojiLabel = hasGifs ? 'Emoji and GIFs' : 'Emoji';
   const emojiButton = useRef(null);
   const [isEmojiOpen, setEmojiOpen] = useState(false);
   const nextCursor = useRef(null);
@@ -69,6 +73,12 @@ export function Composer({ conversation }) {
     nextCursor.current = selectionStart + emoji.length;
     dispatch(messagesActions.draftChanged({ id, text: changed }));
     if (!isEditing) signalTyping(changed);
+  };
+  // Goes out at once. What is being written stays for the next message.
+  const sendGif = (gif) => {
+    dispatch(send(id, '', { attachments: [gif], replyTo: composing?.message }));
+    if (composing) endComposing();
+    closeEmoji({ refocus: !hasTouchKeyboard() });
   };
   // React writes the text first, and the browser then moves the cursor to the end.
   useLayoutEffect(() => {
@@ -137,7 +147,13 @@ export function Composer({ conversation }) {
     <div className="relative shrink-0 px-4 pt-1 pb-4">
       {/* Outside the form, so that Enter in its search does not send the message. */}
       {isEmojiOpen && (
-        <EmojiPanel buttonRef={emojiButton} onPick={insertEmoji} onClose={closeEmoji} />
+        <EmojiPanel
+          label={emojiLabel}
+          buttonRef={emojiButton}
+          onPick={insertEmoji}
+          onPickGif={hasGifs ? sendGif : undefined}
+          onClose={closeEmoji}
+        />
       )}
       <form onSubmit={submit}>
         {isDropping && !isEditing && (
@@ -164,8 +180,8 @@ export function Composer({ conversation }) {
               ref={emojiButton}
               variant="ghost"
               className="-ml-1.5 size-11 px-0!"
-              aria-label="Emoji"
-              title="Emoji"
+              aria-label={emojiLabel}
+              title={emojiLabel}
               aria-expanded={isEmojiOpen}
               onClick={() => (isEmojiOpen ? closeEmoji({ refocus: true }) : setEmojiOpen(true))}
             >

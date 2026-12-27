@@ -18,7 +18,7 @@ test('emoji are found by name, sent and used as a reaction', async ({ page, requ
   await composer(page).fill('Off we go ');
   // The first try fails, as with a bad connection.
   await page.route('**/emoji/**', (route) => route.abort());
-  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await page.getByRole('button', { name: 'Emoji and GIFs' }).click();
   await expect(page.getByText('The emoji could not be loaded.')).toBeVisible();
   await page.unroute('**/emoji/**');
   await page.getByRole('button', { name: 'Try again' }).click();

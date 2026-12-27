@@ -142,16 +142,17 @@ describe('the menu', () => {
 
   it('opens on a long press, and lifting the finger opens nothing else', async () => {
     await open();
-    vi.useFakeTimers();
+    // Not with fake timers. When jsdom starts an animation frame on one, it never runs another,
+    // and the list stays empty in every later test.
+    const hold = () => act(() => new Promise((resolve) => setTimeout(resolve, 600)));
     const bubble = screen.getByText('Lunch at one?');
     const down = { pointerType: 'touch', clientX: 5, clientY: 5 };
     fireEvent.pointerDown(bubble, down);
     fireEvent.pointerMove(bubble, { ...down, clientY: 40 });
-    act(() => vi.advanceTimersByTime(600));
+    await hold();
     expect(screen.queryByRole('menu', { hidden: true })).toBeNull();
     fireEvent.pointerDown(bubble, down);
-    act(() => vi.advanceTimersByTime(600));
-    vi.useRealTimers();
+    await hold();
     expect(byRole('menu', 'Message actions')).toBeInTheDocument();
     expect(fireEvent.click(bubble)).toBe(false);
     expect(fireEvent.click(bubble)).toBe(true);

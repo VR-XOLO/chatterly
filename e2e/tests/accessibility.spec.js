@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { fakeKlipy } from './klipy.js';
 import { composer, list, newPerson, prepare, register, signIn, write } from './people.js';
 
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
@@ -47,6 +48,7 @@ test('screens of the app pass the scan', async ({ page, request }) => {
     data: { userId: me.id, text: 'Hello', clientId: crypto.randomUUID() },
     headers: { Authorization: `Bearer ${lena.token}` },
   });
+  await fakeKlipy(page);
   await page.goto('/login');
   await signIn(page, me);
   await check(page, 'chat list');
@@ -85,10 +87,15 @@ test('screens of the app pass the scan', async ({ page, request }) => {
     await expect(page.getByRole('dialog')).toBeHidden();
   }
 
-  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await page.getByRole('button', { name: 'Emoji and GIFs' }).click();
   await expect(page.getByRole('gridcell').first()).toBeVisible();
   await check(page, 'emoji panel');
-  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await page.getByRole('button', { name: 'GIFs', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'popular one' })).toBeVisible();
+  await check(page, 'GIFs');
+  await page.getByRole('button', { name: 'popular one' }).click();
+  await expect(page.getByRole('button', { name: 'Stop GIF: popular one' })).toBeVisible();
+  await check(page, 'a GIF in a message');
   await open('Reply')();
   await check(page, 'reply');
   for (const path of [

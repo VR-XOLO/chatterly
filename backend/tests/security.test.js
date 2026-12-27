@@ -45,6 +45,7 @@ const own = [
   ['post', 'users/me/password'],
   ['post', 'uploads/signature'],
   ['get', 'ai'],
+  ['get', 'gifs/key'],
   ['get', 'assistant'],
   ['delete', 'assistant'],
   ['post', 'assistant/questions'],

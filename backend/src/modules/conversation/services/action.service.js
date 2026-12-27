@@ -112,10 +112,11 @@ export function createActionService({ announcer, uploads, writeOnce }) {
         };
         await changeContent(message, empty, (session) => eraseMessage(messageId, session));
         // Forwarded copies point to the same files.
-        const isUsed = await Promise.all(message.attachments.map((a) => isFileUsed(a.publicId)));
+        const files = message.attachments.filter(({ kind }) => kind !== 'gif');
+        const isUsed = await Promise.all(files.map((file) => isFileUsed(file.publicId)));
         await uploads.discard(
           userId,
-          message.attachments.filter((_, index) => !isUsed[index]),
+          files.filter((_, index) => !isUsed[index]),
         );
       }
       return viewOf(messageId, userId);

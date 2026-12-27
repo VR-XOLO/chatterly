@@ -19,6 +19,10 @@ const FEATURES = [
     'Up to 10 in one message, each up to 10 MB. Everything shared in a chat is also listed in one place.',
   ],
   [
+    'Emoji and GIFs',
+    'Search every emoji by name, for messages and reactions, or send a GIF from KLIPY. A click stops a GIF that distracts you.',
+  ],
+  [
     'After sending',
     'Reply, react or forward. Edit a message for 15 minutes, or delete it for everyone within 48 hours.',
   ],
@@ -68,6 +72,11 @@ function Privacy() {
             email address is never shown, but someone who already knows it can find you by it.
             Photos and files have long, random web addresses, and anyone who is given such an
             address can open the file.
+          </p>
+          <p className="mt-2">
+            GIFs come straight from KLIPY to your browser. KLIPY therefore receives your internet
+            address and the words you search for there, and your address again when a chat you open
+            has a GIF in it. It is not told your name or what you write.
           </p>
         </div>
         <div>

@@ -25,6 +25,7 @@ import { createGroupService } from './modules/conversation/services/group.servic
 import { isSessionActive } from './modules/auth/services/session.service.js';
 import { authRoutes } from './modules/auth/routes/auth.routes.js';
 import { userRoutes } from './modules/user/routes/user.routes.js';
+import { gifRoutes } from './modules/gif/routes/gif.routes.js';
 import { healthRoutes } from './modules/health/routes/health.routes.js';
 
 /** Builds the app without opening a port or a database connection, so tests can use it directly. */
@@ -88,6 +89,7 @@ export function createApp({ env, logger, storage, model, realtime }) {
   app.use('/api/messages', actionRoutes({ env, actions, conversations }));
   app.use('/api/ai', aiRoutes({ env, ai }));
   app.use('/api/assistant', assistantRoutes({ env, assistant }));
+  app.use('/api/gifs', gifRoutes({ env }));
   app.use('/api/uploads', uploadRoutes({ env, uploads }));
 
   app.use(notFound);

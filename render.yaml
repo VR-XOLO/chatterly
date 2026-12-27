@@ -33,6 +33,8 @@ services:
       # free or paid. The app tells people whether Google may use what is sent, so keep it true.
       - key: GEMINI_TIER
         value: free
+      - key: KLIPY_API_KEY
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY

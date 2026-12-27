@@ -83,6 +83,17 @@ const catchUp = (id) => async (dispatch, getState) => {
   }
 };
 
+/** What the API needs to know. A GIF always goes alone. */
+function toBody(attachments) {
+  const [first] = attachments;
+  if (!first) return {};
+  if (first.kind === 'gif') {
+    const { name, url, thumbUrl, width, height } = first;
+    return { gif: { name, url, thumbUrl, width, height } };
+  }
+  return { attachments: attachments.map(({ publicId, name }) => ({ publicId, name })) };
+}
+
 /** Sends waiting messages one after the other, so they arrive in the order they were written. */
 const flush = (id) => async (dispatch, getState) => {
   for (;;) {
@@ -99,9 +110,7 @@ const flush = (id) => async (dispatch, getState) => {
           clientId,
           text,
           ...(replyTo && { replyToId: replyTo.id }),
-          ...(attachments.length > 0 && {
-            attachments: attachments.map(({ publicId, name }) => ({ publicId, name })),
-          }),
+          ...toBody(attachments),
         },
         { track: false },
       ),

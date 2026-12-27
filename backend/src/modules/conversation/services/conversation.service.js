@@ -283,15 +283,16 @@ export function createConversationService({
       return listShared(id, { ...query, joinedSeq, userId });
     },
 
-    sendMessage: (senderId, id, { clientId, text, attachments: items, replyToId }) =>
+    sendMessage: (senderId, id, { clientId, text, attachments: items, gif, replyToId }) =>
       writeOnce(senderId, id, clientId, {
         prepare: () => uploads.prepare(senderId, items),
-        async build(attachments, { session, member }) {
+        async build(files, { session, member }) {
           await uploads.claim(
-            attachments.map((a) => a.publicId),
+            files.map((file) => file.publicId),
             session,
           );
           const replyTo = replyToId && (await quote(replyToId, id, member, session));
+          const attachments = gif ? [{ ...gif, kind: 'gif', format: 'webp' }] : files;
           return { text, attachments, replyTo };
         },
         onStored: onMessage,

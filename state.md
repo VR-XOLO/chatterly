@@ -7,7 +7,7 @@ This file is the source of truth. If code and this file disagree, one of them is
 | | |
 |---|---|
 | Version in progress | v3 |
-| Current feature | C5 Emoji and profile photos |
+| Current feature | C6 GIFs |
 | Status | v2.0.0 is online at https://chatterly-chat.vercel.app. The redesign and v3 are on the branch `redesign`, not online yet. |
 | Last updated | 2026-12-27 |
 
@@ -48,8 +48,8 @@ This file is the source of truth. If code and this file disagree, one of them is
 | v2 | A3 @ai in groups | Done |
 | v2 | A4 Catch-up summaries | Done |
 | v2 | A5 v2 release | Done |
-| v3 | C5 Emoji and profile photos | In review |
-| v3 | C6 GIFs | Not started |
+| v3 | C5 Emoji and profile photos | Done |
+| v3 | C6 GIFs | Done |
 | v3 | C3 Status updates | Not started |
 | v3 | C1 Voice and video calls | Not started |
 | v3 | C2 Voice messages | Not started |
@@ -157,6 +157,8 @@ Agreed with you on 2026-12-26 unless marked.
 | D82 | The names of the emoji come from our own site (C5) | The library's default is a public server. Our content security policy blocks it, and it would see who opens the picker. 96 kB, loaded when the picker opens for the first time. |
 | D83 | The large profile photo is worked out from the address of the small one (C5) | Photos were always stored at 512 pixels, so older ones work too, without changing the database. |
 | D84 | KLIPY for GIFs (C6), chosen by the owner | Google closed Tenor's API on 2026-06-30. GIPHY charges for a production key, KLIPY says it does not. |
+| D85 | The browser searches KLIPY directly, so its key is visible to signed-in people (C6) | KLIPY's integration requirements forbid sending requests through a server, and caching, without written approval. The key can only read GIFs. The worst misuse is using up its requests, and it can be replaced in their Partner Panel. |
+| D86 | A GIF is stored as an address, which must be on static.klipy.com, static1 or static2 (C6) | Everyone in a chat loads it, so any other address would let a sender learn the readers' IP addresses. KLIPY also forbids keeping copies. If KLIPY removes a GIF, it disappears from old messages. |
 
 ### Defaults I chose
 
@@ -552,10 +554,10 @@ In the order they are built. The numbers are names and do not change.
 
 ### C6 GIFs
 
-- [ ] **C6-1 BE** `GET /api/gifs` for popular GIFs and search, through our API so the KLIPY key stays secret. Results are cached, because the test key allows 100 requests an hour.
-- [ ] **C6-2 BE** A GIF as an attachment that points to KLIPY. The API looks the GIF up itself, so nobody can send any address as a GIF. It uses nothing of Cloudinary's free limit.
-- [ ] **C6-3 FE** A GIF tab next to the emoji, with search and KLIPY's branding. GIFs hold still for people who ask for less motion.
-- [ ] **C6-4 TEST** API tests with a fake KLIPY, E2E for search and sending. Content security policy and privacy section updated.
+- [x] **C6-1 BE** `GET /api/gifs/key` gives the KLIPY key to people with an account, and the browser searches KLIPY directly (D85). First planned through our API, which KLIPY's terms do not allow without their approval.
+- [x] **C6-2 BE** A GIF as an attachment that points to KLIPY. The API accepts only addresses of KLIPY's file servers (D86). It uses nothing of Cloudinary's free limit.
+- [x] **C6-3 FE** A GIF tab next to the emoji, with search and KLIPY's branding ("Search KLIPY" in the field is the part they require). GIFs hold still for people who ask for less motion, and a click stops or starts one.
+- [x] **C6-4 TEST** API tests, frontend and E2E tests with a fake KLIPY, E2E for search and sending. Content security policy and privacy section updated.
 
 ### C1 Voice and video calls
 
@@ -627,3 +629,4 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-26 | v2 deployed to Render and Vercel, with Gemini's free tier. Full pass on a laptop and a phone by the owner. v2.0.0 released |
 | 2026-12-27 | Redesign built on the branch `redesign`, from a mockup the owner approved. New: search and filters above the chats, which also look through chats that were not loaded yet. On wide screens the info panel stays open when switching chats |
 | 2026-12-27 | v3 started, in the order the owner asked for: emoji and profile photos, GIFs, status. C5 built. Also fixed: the content security policy blocked a font of the redesign |
+| 2026-12-27 | C5 and C6 approved. C6 built. Changed from the plan: KLIPY's terms ask for searches from the browser, so the API hands out the key and checks addresses (D85, D86). Also fixed: a long-press test froze jsdom's animation frames, so `actions.test.jsx` failed now and then on a busy computer |

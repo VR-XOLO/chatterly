@@ -28,7 +28,7 @@ const toAttachmentView = ({
   thumbUrl,
 }) => ({
   ...{ kind, name, bytes, format, url },
-  ...(kind === 'image' && { width, height, viewUrl, thumbUrl }),
+  ...(kind !== 'file' && { width, height, viewUrl, thumbUrl }),
 });
 
 export const toQuoteView = ({ messageId, seq, senderId, isAi, text, attachments, isDeleted }) => ({

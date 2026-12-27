@@ -3,18 +3,24 @@ import { ANSWER_STATUSES } from '../../ai/services/answer.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
+// A GIF stays with KLIPY, so there is no file of ours to name or to delete.
+function isOurFile() {
+  return this.kind !== 'gif';
+}
+
 const attachmentSchema = new mongoose.Schema(
   {
-    kind: { type: String, enum: ['image', 'file'], required: true },
-    publicId: { type: String, required: true },
+    kind: { type: String, enum: ['image', 'file', 'gif'], required: true },
+    publicId: { type: String, required: isOurFile },
     name: { type: String, required: true },
-    bytes: { type: Number, required: true },
+    bytes: { type: Number, required: isOurFile },
     format: { type: String, required: true },
     url: { type: String, required: true },
-    // Images only. The size lets the browser keep the space free while loading.
+    // Images and GIFs only. The size lets the browser keep the space free while loading.
     width: Number,
     height: Number,
     viewUrl: String,
+    // For a GIF, a picture that does not move.
     thumbUrl: String,
   },
   { _id: false },

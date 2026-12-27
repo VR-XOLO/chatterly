@@ -8,6 +8,7 @@ import { formatDay, formatTime } from '../../lib/format.js';
 import { linkify } from '../../lib/linkify.js';
 import { AiProgress, AiText } from '../ai/AiText.jsx';
 import { FileRow } from '../attachments/FileRow.jsx';
+import { GifView } from '../gifs/GifView.jsx';
 import { PhotoGrid } from '../attachments/PhotoGrid.jsx';
 import { Quote } from './Quote.jsx';
 import { Receipt } from './Receipt.jsx';
@@ -121,6 +122,8 @@ export function MessageRow({
   const { isMine, status, attachments, replyTo, deletedAt } = row;
   const photos = attachments.filter(({ kind }) => kind === 'image');
   const files = attachments.filter(({ kind }) => kind === 'file');
+  const gif = attachments.find(({ kind }) => kind === 'gif');
+  const hasPicture = photos.length > 0 || Boolean(gif);
   const isAnswering = status === 'answering';
   const hasTail = row.isGroupEnd && !deletedAt;
   const hasStatus = !['failed', 'answering'].includes(status);
@@ -171,7 +174,7 @@ export function MessageRow({
               className={cn(
                 'group relative flex max-w-[min(82%,34rem)] min-w-0 flex-col gap-1.5 rounded-lg',
                 'pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]',
-                photos.length > 0 ? 'p-1.5' : 'px-3.5 py-2',
+                hasPicture ? 'p-1.5' : 'px-3.5 py-2',
                 deletedAt && 'border border-line-strong text-muted',
                 !deletedAt && (isMine ? 'bg-accent text-on-accent' : 'bg-bubble'),
                 hasTail && (isMine ? 'rounded-br-none' : 'rounded-bl-none'),
@@ -184,7 +187,7 @@ export function MessageRow({
                   aria-hidden="true"
                   className={cn(
                     '-mb-1 max-w-full truncate text-sm font-bold',
-                    photos.length > 0 && 'px-2',
+                    hasPicture && 'px-2',
                     row.isAi ? 'text-link' : nameColour(senderName),
                   )}
                 >
@@ -192,9 +195,7 @@ export function MessageRow({
                 </span>
               )}
               {row.isForwarded && (
-                <span
-                  className={cn('text-sm', photos.length > 0 && 'px-2', !isMine && 'text-muted')}
-                >
+                <span className={cn('text-sm', hasPicture && 'px-2', !isMine && 'text-muted')}>
                   Forwarded
                 </span>
               )}
@@ -204,7 +205,7 @@ export function MessageRow({
                   onClick={() => onJump(replyTo.seq)}
                   className={cn(
                     'self-stretch rounded-md px-3 py-1.5 text-left text-sm',
-                    photos.length === 0 && '-mx-1.5',
+                    !hasPicture && '-mx-1.5',
                     isMine ? 'bg-shade outline-on-accent' : 'bg-panel',
                   )}
                 >
@@ -218,6 +219,7 @@ export function MessageRow({
               {photos.length > 0 && (
                 <PhotoGrid photos={photos} onOpen={(photo) => onOpenPhoto(photo)} />
               )}
+              {gif && <GifView gif={gif} />}
               {files.map((file, index) => (
                 <div
                   key={index}
@@ -235,7 +237,7 @@ export function MessageRow({
                 <p
                   className={cn(
                     'max-w-full wrap-anywhere whitespace-pre-wrap',
-                    photos.length > 0 && 'px-2',
+                    hasPicture && 'px-2',
                   )}
                 >
                   <MessageText text={row.text} />
@@ -245,7 +247,7 @@ export function MessageRow({
                 <div
                   className={cn(
                     '-mt-0.5 flex items-center justify-end gap-2 text-xs',
-                    photos.length > 0 && 'px-2',
+                    hasPicture && 'px-2',
                     (!isMine || deletedAt) && 'text-muted',
                   )}
                 >
