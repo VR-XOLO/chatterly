@@ -1,6 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { Avatar } from '../../components/Avatar.jsx';
 import { Button } from '../../components/Button.jsx';
 import { InfoIcon } from '../../components/icons.jsx';
 import { iconButton } from '../../components/buttonStyles.js';
@@ -10,6 +9,7 @@ import { MessageList } from '../messages/MessageList.jsx';
 import { usePresenceText } from '../presence/usePresenceText.js';
 import { InfoPanel } from './InfoPanel.jsx';
 import { DetailHeader, Pane } from '../shell/Columns.jsx';
+import { ProfilePhoto } from '../people/ProfilePhoto.jsx';
 import { PageTitle } from '../shell/PageTitle.jsx';
 import { selectTypingText } from '../typing/typingSlice.js';
 import { toastShown } from '../toast/toastSlice.js';
@@ -131,7 +131,7 @@ export function ConversationPane({ id, section }) {
           title={name}
           note={conversation.isAiOn && 'AI on'}
           subtitle={typingText ?? about}
-          image={<Avatar name={name} src={avatarUrl} />}
+          image={<ProfilePhoto name={name} src={avatarUrl} />}
           action={
             status === 'accepted' && (
               <Link

@@ -6,10 +6,10 @@ This file is the source of truth. If code and this file disagree, one of them is
 
 | | |
 |---|---|
-| Version in progress | v2 |
-| Current feature | A1 AI foundation |
-| Status | v2.0.0 is online at https://chatterly-chat.vercel.app. v3 has not been started. |
-| Last updated | 2026-12-26 |
+| Version in progress | v3 |
+| Current feature | C5 Emoji and profile photos |
+| Status | v2.0.0 is online at https://chatterly-chat.vercel.app. The redesign and v3 are on the branch `redesign`, not online yet. |
+| Last updated | 2026-12-27 |
 
 ## How we work
 
@@ -48,9 +48,11 @@ This file is the source of truth. If code and this file disagree, one of them is
 | v2 | A3 @ai in groups | Done |
 | v2 | A4 Catch-up summaries | Done |
 | v2 | A5 v2 release | Done |
+| v3 | C5 Emoji and profile photos | In review |
+| v3 | C6 GIFs | Not started |
+| v3 | C3 Status updates | Not started |
 | v3 | C1 Voice and video calls | Not started |
 | v3 | C2 Voice messages | Not started |
-| v3 | C3 Status updates | Not started |
 | v3 | C4 v3 release | Not started |
 
 ## Needed from you
@@ -62,7 +64,8 @@ Values go in `.env` files that are never committed. Do not paste them in chat.
 | `MONGODB_URI` and `CLIENT_ORIGIN` entered in Render | F0-7 | Done |
 | Render and Vercel accounts linked to that repo | F0-7 | Done, free plans |
 | Cloudinary account | F2-3 | Done. PDF and ZIP delivery works on the live site, tested by the owner on 2026-12-26 |
-| Gemini API key | A1 | Works locally. **To do before v2 goes online:** decide on the paid tier (D63), then add `GOOGLE_GEMINI_API_KEY` and `GEMINI_TIER` in Render. AI stays off there until then. |
+| Gemini API key | A1 | Done, on Render since v2, free tier |
+| KLIPY API key | C6 | Free, from the KLIPY Partner Panel. Goes into `backend/.env` as `KLIPY_API_KEY`, and into Render before C6 goes online. The test key allows 100 requests an hour, the production key needs a review by them. |
 
 ## Decisions
 
@@ -150,6 +153,10 @@ Agreed with you on 2026-12-26 unless marked.
 | D78 | "Summarise unread" is above the chat while the first new message is not loaded (A4) | The "New messages" line cannot be shown then, and that is when a summary helps most. |
 | D79 | Summary quality is scored by rules on ten made-up chats, not by a second model (A5) | The same summary always gets the same score, so a change to the prompt or model can be compared. It needs a key and varies a little, so it is not part of `npm run check`. |
 | D80 | The server finds lines that pose as another member, and adds who typed them (A5) | The quality set showed that Gemini reported such a line as that member's words, although the prompt forbids it. |
+| D81 | Frimousse for the emoji picker (C5) | It has no styles of its own, so it takes ours, and draws only the rows on screen. emoji-mart was last released in 2024. |
+| D82 | The names of the emoji come from our own site (C5) | The library's default is a public server. Our content security policy blocks it, and it would see who opens the picker. 96 kB, loaded when the picker opens for the first time. |
+| D83 | The large profile photo is worked out from the address of the small one (C5) | Photos were always stored at 512 pixels, so older ones work too, without changing the database. |
+| D84 | KLIPY for GIFs (C6), chosen by the owner | Google closed Tenor's API on 2026-06-30. GIPHY charges for a production key, KLIPY says it does not. |
 
 ### Defaults I chose
 
@@ -535,7 +542,20 @@ Still to check on Render: v2 went live before the GitHub checks had finished, al
 
 ## v3 tickets: extras
 
-Broken down in more detail when v2 is finished.
+In the order they are built. The numbers are names and do not change.
+
+### C5 Emoji and profile photos
+
+- [x] **C5-1 FE** Emoji picker with every emoji, search and skin tones. In the text field and for reactions, where it replaces a fixed list of 40.
+- [x] **C5-2 FE** Profile and group photos open in large, from the top of a chat, the info panel, the member list and settings.
+- [x] **C5-3 TEST** E2E for finding, sending and reacting, for a failed download, and for viewing a photo. Accessibility scan of the picker.
+
+### C6 GIFs
+
+- [ ] **C6-1 BE** `GET /api/gifs` for popular GIFs and search, through our API so the KLIPY key stays secret. Results are cached, because the test key allows 100 requests an hour.
+- [ ] **C6-2 BE** A GIF as an attachment that points to KLIPY. The API looks the GIF up itself, so nobody can send any address as a GIF. It uses nothing of Cloudinary's free limit.
+- [ ] **C6-3 FE** A GIF tab next to the emoji, with search and KLIPY's branding. GIFs hold still for people who ask for less motion.
+- [ ] **C6-4 TEST** API tests with a fake KLIPY, E2E for search and sending. Content security policy and privacy section updated.
 
 ### C1 Voice and video calls
 
@@ -554,6 +574,8 @@ One-to-one only. Group calls need a media server and are out of scope.
 - [ ] **C2-4 TEST** Recording formats across Chrome, Firefox and Safari.
 
 ### C3 Status updates
+
+Cloudinary's free plan has 25 credits for any 30 days. One credit is 1 GB of traffic, 1 GB of storage or 1,000 transformations. That is enough for photos and text: 50 people who each post a photo a day, seen by 10 others at 200 KB, need about 6 credits. Video is left out, because one 10 MB clip seen by 100 people already costs a whole credit.
 
 - [ ] **C3-1 BE** Photo and text posts visible to accepted contacts for 24 hours, removed with a TTL index. Media is cleaned from Cloudinary separately, because TTL only deletes the database record.
 - [ ] **C3-2 BE** Viewer list, visible only to the author.
@@ -604,3 +626,4 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-26 | A4 approved. A5 built: summary quality set, landing page, privacy section, README on the AI design. The set found that made-up lines were still believed in summaries, fixed (D80). Also fixed, from v1: a chat with many unread messages opened at its end and marked them all as read |
 | 2026-12-26 | v2 deployed to Render and Vercel, with Gemini's free tier. Full pass on a laptop and a phone by the owner. v2.0.0 released |
 | 2026-12-27 | Redesign built on the branch `redesign`, from a mockup the owner approved. New: search and filters above the chats, which also look through chats that were not loaded yet. On wide screens the info panel stays open when switching chats |
+| 2026-12-27 | v3 started, in the order the owner asked for: emoji and profile photos, GIFs, status. C5 built. Also fixed: the content security policy blocked a font of the redesign |

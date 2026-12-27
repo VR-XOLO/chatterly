@@ -1,25 +1,13 @@
 import { Button } from '../../components/Button.jsx';
 import { Dialog } from '../../components/Dialog.jsx';
-import { MORE } from './emojis.js';
+import { LazyEmojiPicker } from '../emoji/LazyEmojiPicker.jsx';
 
 export function ReactionPicker({ onPick, onClose }) {
   return (
     <Dialog open onClose={onClose} title="React">
-      <ul className="grid max-h-80 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-8">
-        {MORE.map(([emoji, name]) => (
-          <li key={emoji}>
-            <button
-              type="button"
-              aria-label={name}
-              title={name}
-              onClick={() => onPick(emoji)}
-              className="grid aspect-square w-full place-items-center rounded-sm text-2xl -outline-offset-2 hover:bg-panel"
-            >
-              {emoji}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="-mx-2 h-[min(22rem,60dvh)]">
+        <LazyEmojiPicker onPick={onPick} />
+      </div>
     </Dialog>
   );
 }

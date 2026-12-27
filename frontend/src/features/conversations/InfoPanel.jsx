@@ -1,12 +1,12 @@
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router';
-import { Avatar } from '../../components/Avatar.jsx';
 import { iconButton } from '../../components/buttonStyles.js';
 import { CloseIcon } from '../../components/icons.jsx';
 import { cn } from '../../lib/cn.js';
 import { AiSettings } from '../ai/AiSettings.jsx';
 import { SharedFiles } from '../attachments/SharedFiles.jsx';
 import { GroupInfo } from '../groups/GroupInfo.jsx';
+import { ProfilePhoto } from '../people/ProfilePhoto.jsx';
 import { InfoCard } from './InfoCard.jsx';
 import { isGroup } from './conversationsSlice.js';
 
@@ -16,7 +16,7 @@ function PersonInfo({ conversation }) {
   return (
     <>
       <section className="px-5 pb-4">
-        <Avatar name={name} src={avatarUrl} size="lg" />
+        <ProfilePhoto name={name} src={avatarUrl} size="lg" />
         <h2 className="mt-3 text-xl font-bold wrap-anywhere">{name}</h2>
         <p className="text-muted">@{username}</p>
         {about && <p className="mt-2 wrap-anywhere">{about}</p>}

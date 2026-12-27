@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { Avatar } from '../../components/Avatar.jsx';
 import { Button } from '../../components/Button.jsx';
+import { ProfilePhoto } from '../people/ProfilePhoto.jsx';
 import { toastShown } from '../toast/toastSlice.js';
 import { AvatarDialog } from './AvatarDialog.jsx';
 
@@ -36,7 +36,7 @@ export function PhotoField({ name, src, save, remove, onSaved }) {
 
   return (
     <div className="flex items-center gap-4">
-      <Avatar name={name} src={src} size="lg" />
+      <ProfilePhoto name={name} src={src} size="lg" />
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => inputRef.current.click()}>
           {src ? 'Change photo' : 'Add a photo'}

@@ -58,7 +58,7 @@ function MemberRow({ member, isMe, canManage, onSetRole, onRemove }) {
   return (
     <li className="flex min-h-14 items-center gap-2 py-2">
       <div className="min-w-0 flex-1">
-        <PersonSummary person={member} isMe={isMe} />
+        <PersonSummary person={member} isMe={isMe} hasPhotoView />
       </div>
       {isAdmin && <span className="text-sm text-muted">Admin</span>}
       {canManage && (

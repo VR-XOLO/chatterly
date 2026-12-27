@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Avatar } from '../../components/Avatar.jsx';
 import { Button } from '../../components/Button.jsx';
 import { Dialog } from '../../components/Dialog.jsx';
 import { Input } from '../../components/Input.jsx';
 import { TextArea } from '../../components/TextArea.jsx';
+import { ProfilePhoto } from '../people/ProfilePhoto.jsx';
 import { PhotoField } from '../settings/PhotoField.jsx';
 import {
   useRemoveGroupPhotoMutation,
@@ -74,7 +74,7 @@ export function GroupDetails({ group }) {
           remove={() => removePhoto({ id }).unwrap()}
         />
       ) : (
-        <Avatar name={name} src={avatarUrl} size="lg" />
+        <ProfilePhoto name={name} src={avatarUrl} size="lg" />
       )}
       <h2 className="mt-3 text-xl font-bold wrap-anywhere">{name}</h2>
       {description && <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{description}</p>}

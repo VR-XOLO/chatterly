@@ -66,7 +66,7 @@ export function NewChatDialog({ onClose, onNewGroup }) {
   return (
     <Dialog open onClose={onClose} title={`Write to ${person.name}`}>
       <form onSubmit={send} className="grid gap-4">
-        <PersonSummary person={person} />
+        <PersonSummary person={person} hasPhotoView />
         <TextArea
           label="First message"
           maxLength={4000}

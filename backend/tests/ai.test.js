@@ -127,11 +127,14 @@ describe('the AI service', () => {
 
     const patient = createAiService({ model, logger, env: testEnv });
     const stop = new AbortController();
-    setTimeout(() => stop.abort(), 50);
-    const startedAt = Date.now();
-    expect(await collect(patient.stream({ ...ask, signal: stop.signal }))).toEqual([
-      { text: 'more ' },
-    ]);
+    const parts = [];
+    let startedAt;
+    for await (const part of patient.stream({ ...ask, signal: stop.signal })) {
+      parts.push(part);
+      startedAt = Date.now();
+      setTimeout(() => stop.abort(), 50);
+    }
+    expect(parts).toEqual([{ text: 'more ' }]);
     expect(Date.now() - startedAt).toBeLessThan(250);
   });
 

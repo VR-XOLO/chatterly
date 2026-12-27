@@ -79,11 +79,16 @@ test('screens of the app pass the scan', async ({ page, request }) => {
   for (const [name, show] of Object.entries(dialogs)) {
     await show();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByText('Loading emoji')).toHaveCount(0);
     await check(page, name);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   }
 
+  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
+  await expect(page.getByRole('gridcell').first()).toBeVisible();
+  await check(page, 'emoji panel');
+  await page.getByRole('button', { name: 'Emoji', exact: true }).click();
   await open('Reply')();
   await check(page, 'reply');
   for (const path of [

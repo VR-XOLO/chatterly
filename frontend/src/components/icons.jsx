@@ -61,6 +61,13 @@ export const AttachIcon = (props) => (
   </Icon>
 );
 
+export const EmojiIcon = (props) => (
+  <Icon {...props}>
+    <circle cx="10" cy="10" r="7.5" />
+    <path d="M6.8 12c.7 1.200 1.800 1.800 3.200 1.800s2.500-.6 3.200-1.800M7.500 7.800h.01M12.500 7.800h.01" />
+  </Icon>
+);
+
 export const FileIcon = (props) => (
   <Icon {...props}>
     <path d="M5 2.5h6.5L16 7v9.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1zM11.5 2.5V7H16" />

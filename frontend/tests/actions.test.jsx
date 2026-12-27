@@ -6,6 +6,15 @@ import { messageChanged } from '../src/features/messages/messageActions.js';
 import { messagesActions } from '../src/features/messages/messagesSlice.js';
 import { jsonResponse, mockFetch, renderApp } from './helpers.jsx';
 
+// The picker draws only what fits on the screen, and jsdom has no layout. E2E covers the full one.
+vi.mock('../src/features/emoji/EmojiPicker.jsx', () => ({
+  EmojiPicker: ({ onPick }) => (
+    <button type="button" onClick={() => onPick('🚀')}>
+      Rocket
+    </button>
+  ),
+}));
+
 const me = { id: 'me', name: 'Priya Nair', username: 'priya', avatarUrl: null, about: '' };
 const omar = { id: 'omar', name: 'Omar Haddad', username: 'omar', avatarUrl: null, about: '' };
 const sam = { id: 'sam', name: 'Sam Lee', username: 'sam', avatarUrl: null, about: '' };
@@ -246,13 +255,36 @@ describe('reactions', () => {
     await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByText('❤️')).toBeNull());
     await choose('Lunch at one?', 'More reactions');
-    await userEvent.click(screen.getByRole('button', { name: 'Rocket' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Rocket' }));
     await screen.findByText('🚀');
     expect(calls.map(([method, , body]) => [method, body])).toEqual([
       ['PUT', { emoji: '❤️' }],
       ['DELETE', null],
       ['PUT', { emoji: '🚀' }],
     ]);
+  });
+});
+
+describe('emoji in the text field', () => {
+  it('go where the cursor is, one after the other', async () => {
+    await open();
+    const field = screen.getByRole('textbox', { name: 'Message to Omar Haddad' });
+    await userEvent.type(field, 'Hello there');
+    field.setSelectionRange(5, 5);
+    const button = screen.getByRole('button', { name: 'Emoji' });
+    await userEvent.click(button);
+    const rocket = await screen.findByRole('button', { name: 'Rocket' });
+    await userEvent.click(rocket);
+    await userEvent.click(rocket);
+    expect(field).toHaveValue('Hello🚀🚀 there');
+    expect(calls).toEqual([]);
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Emoji' })).toBeNull();
+    expect(field).toHaveFocus();
+    await userEvent.click(button);
+    await userEvent.click(field);
+    expect(screen.queryByRole('dialog', { name: 'Emoji' })).toBeNull();
   });
 });
 

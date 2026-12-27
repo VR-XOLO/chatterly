@@ -87,3 +87,30 @@ test('a photo and a PDF are sent, opened and downloaded', async ({ browser, requ
   await expect(panel.getByRole('button', { name: 'Download Plan.pdf' })).toBeVisible();
   await expect(panel.getByRole('button', { name: /beach.png/ })).toBeVisible();
 });
+
+test('a profile photo can be viewed in large by others', async ({ browser, request }) => {
+  const { person, chat } = prepare(request);
+  const [priya, omar] = [await person('Priya Nair'), await person('Omar Haddad')];
+  const id = await chat(priya, omar);
+  const open = async (who, path) => {
+    const page = await (await browser.newContext()).newPage();
+    await page.goto('/login');
+    await signIn(page, who);
+    await page.goto(path);
+    return page;
+  };
+  const p = await open(priya, '/settings/profile');
+  await p
+    .getByLabel('Choose a photo')
+    .setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png(600, 600) });
+  await p.getByRole('dialog').getByRole('button', { name: 'Save photo' }).click();
+  await expect(p.getByRole('button', { name: 'Change photo' })).toBeVisible();
+
+  const o = await open(omar, `/chats/${id}`);
+  await o.getByRole('button', { name: 'View the photo of Priya Nair' }).click();
+  const photo = o.getByRole('dialog').getByRole('img', { name: 'Photo of Priya Nair' });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((image) => image.naturalWidth)).toBe(512);
+  await o.keyboard.press('Escape');
+  await expect(photo).toBeHidden();
+});

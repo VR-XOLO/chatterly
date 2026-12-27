@@ -32,6 +32,11 @@ export function createLocalStorage(port) {
 
   createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
+    // Browsers ask first when the progress of an upload is watched.
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end();
+      return;
+    }
     if (req.method === 'POST') {
       await receive(req);
       res.end('{}');
