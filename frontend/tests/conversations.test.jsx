@@ -74,6 +74,53 @@ describe('conversations', () => {
   });
 });
 
+describe('finding a chat', () => {
+  const sam = chat({
+    id: 'c2',
+    person: { ...omar, name: 'Sam Lee', username: 'slee' },
+    lastSeq: 3,
+  });
+  const trip = chat({ id: 'g1', type: 'group', person: undefined, name: 'Trip', avatarUrl: null });
+  const row = (name) => screen.queryByRole('link', { name: new RegExp(name) });
+
+  it('searches names and usernames, and filters', async () => {
+    serve({ chats: [chat(), sam, trip] });
+    renderApp('/chats', signedIn);
+    await screen.findByText('Sam Lee');
+    const field = screen.getByRole('searchbox', { name: 'Search chats' });
+
+    await userEvent.type(field, 'SLEE');
+    expect(row('Sam Lee')).toBeInTheDocument();
+    expect(row('Omar Haddad')).toBeNull();
+    await userEvent.type(field, 'x');
+    expect(screen.getByText('No chats match.')).toBeInTheDocument();
+    await userEvent.clear(field);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Unread' }));
+    expect(row('Sam Lee')).toBeInTheDocument();
+    expect(row('Trip')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Groups' }));
+    expect(row('Trip')).toBeInTheDocument();
+    expect(row('Sam Lee')).toBeNull();
+  });
+
+  it('also looks through chats that were not loaded yet', async () => {
+    mockFetch(async (request) => {
+      const url = new URL(request.url);
+      if (url.searchParams.get('filter') === 'requests' || !url.pathname.endsWith('/conversations'))
+        return ok({ conversations: [], nextCursor: null });
+      return url.searchParams.get('cursor')
+        ? ok({ conversations: [sam], nextCursor: null })
+        : ok({ conversations: [chat()], nextCursor: 'older' });
+    });
+    renderApp('/chats', signedIn);
+    await screen.findByText('Omar Haddad');
+    expect(row('Sam Lee')).toBeNull();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search chats' }), 'sam');
+    expect(await screen.findByText('Sam Lee')).toBeInTheDocument();
+  });
+});
+
 describe('requests', () => {
   const pending = chat({ status: 'pending', isRequester: false, lastReadSeq: 0 });
 

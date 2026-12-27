@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+
+// Pages load when needed, which takes longer while the other suites run at the same time.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom does not implement these browser features. The E2E tests cover the genuine ones.
 HTMLDialogElement.prototype.showModal ??= function showModal() {

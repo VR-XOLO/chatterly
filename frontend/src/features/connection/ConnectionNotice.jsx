@@ -28,7 +28,11 @@ export function ConnectionNotice() {
   return (
     <p
       role="status"
-      className={text ? 'shrink-0 border-b border-line bg-panel px-4 py-2 text-sm' : 'sr-only'}
+      className={
+        text
+          ? 'shrink-0 bg-surface px-5 py-2 text-sm max-md:border-b md:mb-3 md:rounded-md'
+          : 'sr-only'
+      }
     >
       {text}
     </p>

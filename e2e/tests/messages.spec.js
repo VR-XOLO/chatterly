@@ -124,7 +124,8 @@ test('ticks, typing and presence follow the other person', async ({ browser, req
   ];
   await open(p, priya, path);
   await write(p, 'Are you there?');
-  const receipt = (value) => list(p).getByText(value, { exact: true });
+  // Each of my messages has its own.
+  const receipt = (value) => list(p).getByText(value, { exact: true }).last();
   await expect(receipt('Sent')).toBeVisible();
 
   // Signed in, but not looking at the chat.

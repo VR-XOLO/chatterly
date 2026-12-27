@@ -2,13 +2,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { Avatar } from '../../components/Avatar.jsx';
 import { Button } from '../../components/Button.jsx';
-import { buttonStyles } from '../../components/buttonStyles.js';
+import { InfoIcon } from '../../components/icons.jsx';
+import { iconButton } from '../../components/buttonStyles.js';
 import { cn } from '../../lib/cn.js';
 import { Composer } from '../messages/Composer.jsx';
 import { MessageList } from '../messages/MessageList.jsx';
 import { usePresenceText } from '../presence/usePresenceText.js';
 import { InfoPanel } from './InfoPanel.jsx';
-import { DetailHeader } from '../shell/Columns.jsx';
+import { DetailHeader, Pane } from '../shell/Columns.jsx';
 import { PageTitle } from '../shell/PageTitle.jsx';
 import { selectTypingText } from '../typing/typingSlice.js';
 import { toastShown } from '../toast/toastSlice.js';
@@ -66,7 +67,7 @@ function Footer({ conversation }) {
   const { status, isRequester, person } = conversation;
   if (status === 'accepted') return <Composer conversation={conversation} />;
   return (
-    <div className="shrink-0 border-t border-line p-4 md:px-6">
+    <div className="mx-4 mb-4 shrink-0 rounded-lg bg-surface p-4">
       {isRequester ? (
         <p className="text-muted">Request sent. You can write more once {person.name} accepts.</p>
       ) : (
@@ -89,10 +90,16 @@ export function ConversationPane({ id, section }) {
   };
 
   if (!conversation) {
-    if (!error) return <DetailHeader title="Loading" {...back} />;
+    if (!error) {
+      return (
+        <Pane>
+          <DetailHeader title="Loading" {...back} />
+        </Pane>
+      );
+    }
     const isMissing = [400, 404].includes(error.status);
     return (
-      <>
+      <Pane>
         <DetailHeader title={isMissing ? 'Chat not found' : 'Chat not loaded'} {...back} />
         <div className="p-4 md:p-6">
           <p className="mb-3 text-muted">
@@ -100,7 +107,7 @@ export function ConversationPane({ id, section }) {
           </p>
           {!isMissing && <Button onClick={refetch}>Try again</Button>}
         </div>
-      </>
+      </Pane>
     );
   }
   // For example a request that was accepted in another tab.
@@ -117,20 +124,23 @@ export function ConversationPane({ id, section }) {
     : (presenceText ?? `@${username}`);
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <>
       <PageTitle>{name}</PageTitle>
-      <div
-        className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex', isInfoOpen ? 'hidden' : 'flex')}
-      >
+      <Pane className={cn(isInfoOpen && 'max-xl:hidden')}>
         <DetailHeader
           title={name}
           note={conversation.isAiOn && 'AI on'}
           subtitle={typingText ?? about}
-          image={<Avatar name={name} src={avatarUrl} size="sm" />}
+          image={<Avatar name={name} src={avatarUrl} />}
           action={
             status === 'accepted' && (
-              <Link to={isInfoOpen ? path : `${path}/info`} className={buttonStyles()}>
-                {inGroup ? 'Group info' : 'Chat info'}
+              <Link
+                to={isInfoOpen ? path : `${path}/info`}
+                aria-label={inGroup ? 'Group info' : 'Chat info'}
+                title={inGroup ? 'Group info' : 'Chat info'}
+                className={cn(iconButton, 'bg-surface text-link hover:bg-panel')}
+              >
+                <InfoIcon />
               </Link>
             )
           }
@@ -138,8 +148,8 @@ export function ConversationPane({ id, section }) {
         />
         <MessageList conversation={conversation} canRead={status === 'accepted'} />
         <Footer conversation={conversation} />
-      </div>
+      </Pane>
       {isInfoOpen && <InfoPanel conversation={conversation} closePath={path} />}
-    </div>
+    </>
   );
 }

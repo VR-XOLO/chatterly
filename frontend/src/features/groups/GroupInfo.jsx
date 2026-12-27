@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { Button } from '../../components/Button.jsx';
 import { Dialog } from '../../components/Dialog.jsx';
 import { Menu } from '../../components/Menu.jsx';
+import { InfoCard } from '../conversations/InfoCard.jsx';
 import { AiSettings } from '../ai/AiSettings.jsx';
 import { SharedFiles } from '../attachments/SharedFiles.jsx';
 import { PersonSummary } from '../people/PersonSummary.jsx';
@@ -76,7 +77,7 @@ function MemberRow({ member, isMe, canManage, onSetRole, onRemove }) {
 }
 
 /** What the info panel shows for a group. */
-export function GroupInfo({ group }) {
+export function GroupInfo({ group, header }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const myId = useSelector((state) => state.session.user.id);
@@ -99,45 +100,50 @@ export function GroupInfo({ group }) {
 
   return (
     <>
-      <GroupDetails group={group} />
-      <section className="border-b border-line p-4">
-        <div className="flex min-h-8.5 items-center justify-between gap-2">
-          <h2 className="font-semibold">
-            {memberCount === 1 ? '1 member' : `${memberCount} members`}
-          </h2>
-          {canManage && <Button onClick={() => setDialog('adding')}>Add members</Button>}
-        </div>
-        {data ? (
-          <ul className="mt-2 divide-y divide-line">
-            {data.members.map((member) => (
-              <MemberRow
-                key={member.id}
-                member={member}
-                isMe={member.id === myId}
-                canManage={canManage}
-                onSetRole={({ id: userId }, role) => run(setRole({ id, userId, role }))}
-                onRemove={(removing) => setDialog({ removing })}
-              />
-            ))}
-          </ul>
-        ) : (
-          <div className="mt-2 text-muted">
-            {error ? error.message : 'Loading'}
-            {error && (
-              <Button className="mt-2 flex" onClick={refetch}>
-                Try again
-              </Button>
-            )}
+      <InfoCard className="xl:flex-3">
+        {header}
+        <GroupDetails group={group} />
+        <AiSettings conversation={group} />
+        <SharedFiles conversation={group} myId={myId} />
+      </InfoCard>
+      <InfoCard isTinted className="xl:flex-2">
+        <section className="px-5 py-4">
+          <div className="flex min-h-8.5 items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">
+              {memberCount === 1 ? '1 member' : `${memberCount} members`}
+            </h2>
+            {canManage && <Button onClick={() => setDialog('adding')}>Add members</Button>}
           </div>
-        )}
-      </section>
-      <AiSettings conversation={group} />
-      <SharedFiles conversation={group} myId={myId} />
-      <div className="p-4">
-        <Button variant="danger" onClick={() => setDialog('leaving')}>
-          Leave group
-        </Button>
-      </div>
+          {data ? (
+            <ul className="mt-2">
+              {data.members.map((member) => (
+                <MemberRow
+                  key={member.id}
+                  member={member}
+                  isMe={member.id === myId}
+                  canManage={canManage}
+                  onSetRole={({ id: userId }, role) => run(setRole({ id, userId, role }))}
+                  onRemove={(removing) => setDialog({ removing })}
+                />
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-2 text-muted">
+              {error ? error.message : 'Loading'}
+              {error && (
+                <Button className="mt-2 flex" onClick={refetch}>
+                  Try again
+                </Button>
+              )}
+            </div>
+          )}
+        </section>
+        <div className="px-5 pb-5">
+          <Button variant="danger" onClick={() => setDialog('leaving')}>
+            Leave group
+          </Button>
+        </div>
+      </InfoCard>
 
       {dialog === 'adding' && (
         <AddMembersDialog

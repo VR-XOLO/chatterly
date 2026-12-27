@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'chatterly.theme';
 const CHOICES = ['system', 'light', 'dark'];
-const BAR_COLOURS = { light: '#ffffff', dark: '#14161a' };
+const BAR_COLOURS = { light: '#ffffff', dark: '#161c36' };
 
 const listeners = new Set();
 const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)');
@@ -23,6 +23,9 @@ function apply() {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOURS[theme]);
 }
+
+/** What is shown now, "light" or "dark". */
+export const shownTheme = () => document.documentElement.dataset.theme;
 
 export function setTheme(next) {
   choice = next;

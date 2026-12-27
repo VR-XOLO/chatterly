@@ -9,26 +9,31 @@ const publicFile = (name) =>
   fileURLToPath(new URL(`../../frontend/public/${name}`, import.meta.url));
 const base64 = async (path) => (await readFile(path)).toString('base64');
 
-const fontPath = createRequire(import.meta.url).resolve(
-  '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2',
-);
-const font = `data:font/woff2;base64,${await base64(fontPath)}`;
+const fontFile = async (name) => {
+  const path = createRequire(import.meta.url).resolve(
+    `@fontsource-variable/${name}/files/${name}-latin-wght-normal.woff2`,
+  );
+  return `data:font/woff2;base64,${await base64(path)}`;
+};
+const [figtree, gabarito] = await Promise.all(['figtree', 'gabarito'].map(fontFile));
 const logo = `data:image/svg+xml;base64,${await base64(publicFile('favicon.svg'))}`;
 
 const preview = `
   <style>
-    @font-face { font-family: Hyperlegible; src: url(${font}); font-weight: 200 800; }
+    @font-face { font-family: Figtree; src: url(${figtree}); font-weight: 300 900; }
+    @font-face { font-family: Gabarito; src: url(${gabarito}); font-weight: 400 900; }
     * { box-sizing: border-box; margin: 0; }
-    body { width: 1200px; height: 630px; padding: 64px 72px; background: #fff; color: #16181d;
-      font: 34px/1.35 Hyperlegible; display: flex; flex-direction: column; }
+    body { width: 1200px; height: 630px; padding: 64px 72px; background: #e9eeff; color: #141a38;
+      font: 34px/1.35 Figtree; display: flex; flex-direction: column; }
     header { display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 700; }
     header img { width: 56px; }
+    h1, header { font-family: Gabarito; }
     h1 { margin-top: 44px; font-size: 76px; line-height: 1.12; letter-spacing: -0.01em; }
     .chat { margin-top: auto; display: flex; flex-direction: column; gap: 16px; }
-    .chat p { padding: 14px 24px; border-radius: 10px; align-self: flex-start; background: #f3f4f6; }
-    .chat .mine { align-self: flex-end; background: #1f4fd8; color: #fff; }
+    .chat p { padding: 14px 24px; border-radius: 28px 28px 28px 0; align-self: flex-start; background: #fff; }
+    .chat .mine { align-self: flex-end; border-radius: 28px 28px 0; background: #2f55e8; color: #fff; }
     .row { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
-    svg { width: 48px; fill: none; stroke: #1f4fd8; stroke-width: 1.9; stroke-linecap: round;
+    svg { width: 48px; fill: none; stroke: #2747cf; stroke-width: 1.9; stroke-linecap: round;
       stroke-linejoin: round; }
   </style>
   <header><img src="${logo}" alt="">Chatterly</header>

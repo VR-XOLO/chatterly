@@ -26,10 +26,10 @@ export function Dialog({ open, onClose, title, children, actions }) {
       onClose={onClose}
       // The panel covers the whole dialog, so only a click on the backdrop has it as the target.
       onClick={(event) => event.target === ref.current && ref.current.close()}
-      className="m-auto w-full max-w-md rounded-lg border bg-surface p-0 text-ink shadow-pop backdrop:bg-backdrop max-sm:max-w-[calc(100vw-2rem)]"
+      className="m-auto w-full max-w-md rounded-xl bg-surface p-0 text-ink shadow-pop backdrop:bg-backdrop max-sm:max-w-[calc(100vw-2rem)]"
     >
       {open && (
-        <div className="p-5">
+        <div className="p-6">
           <div className="flex items-start justify-between gap-4">
             <h2 id={titleId} className="pt-1 text-lg font-bold">
               {title}

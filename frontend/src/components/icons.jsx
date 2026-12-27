@@ -1,4 +1,4 @@
-/** Decorative line icons. They always sit next to a text label. */
+/** Decorative line icons. The text label is next to them, or on the button around them. */
 function Icon({ children, className = 'size-5' }) {
   return (
     <svg
@@ -70,5 +70,44 @@ export const FileIcon = (props) => (
 export const MoreIcon = (props) => (
   <Icon {...props}>
     <path strokeWidth="2.75" d="M4.5 10h.01M10 10h.01M15.5 10h.01" />
+  </Icon>
+);
+
+export const SearchIcon = (props) => (
+  <Icon {...props}>
+    <circle cx="9" cy="9" r="5.5" />
+    <path d="m13.5 13.5 4 4" />
+  </Icon>
+);
+
+export const PlusIcon = (props) => (
+  <Icon {...props}>
+    <path d="M10 4v12M4 10h12" />
+  </Icon>
+);
+
+export const SendIcon = (props) => (
+  <Icon {...props}>
+    <path d="M3.5 10 17 3.500l-4 13-3.200-5.300zM9.800 11.200 17 3.500" />
+  </Icon>
+);
+
+export const InfoIcon = (props) => (
+  <Icon {...props}>
+    <rect x="2.5" y="3.5" width="15" height="13" rx="2.5" />
+    <path d="M12.500 3.500v13" />
+  </Icon>
+);
+
+export const CloseIcon = (props) => (
+  <Icon {...props}>
+    <path d="m5 5 10 10M15 5 5 15" />
+  </Icon>
+);
+
+export const ThemeIcon = (props) => (
+  <Icon {...props}>
+    <circle cx="10" cy="10" r="3.25" />
+    <path d="M10 2.500v1.500M10 16v1.500M2.500 10H4M16 10h1.500M4.700 4.700l1 1M14.300 14.300l1 1M4.700 15.300l1-1M14.300 5.700l1-1" />
   </Icon>
 );

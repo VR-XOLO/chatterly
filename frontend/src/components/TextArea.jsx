@@ -14,7 +14,7 @@ export function TextArea({ label, error, ...props }) {
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className={cn(
-          'block w-full resize-y rounded-md border bg-surface px-2.5 py-1.5 pointer-coarse:text-[1rem]',
+          'block w-full resize-y rounded-md border bg-surface px-3.5 py-2.5 pointer-coarse:text-[1rem]',
           error ? 'border-error' : 'border-line-strong',
         )}
         {...props}

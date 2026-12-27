@@ -42,7 +42,7 @@ function Item({ id, item }) {
 export function AttachmentTray({ id, items }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label="Attached files" className="mb-2 max-h-48 divide-y divide-line overflow-y-auto">
+    <ul aria-label="Attached files" className="max-h-48 overflow-y-auto px-2 pb-1">
       {items.map((item) => (
         <Item key={item.key} id={id} item={item} />
       ))}

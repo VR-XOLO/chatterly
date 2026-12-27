@@ -88,7 +88,7 @@ export function AiSettings({ conversation }) {
   };
 
   return (
-    <section className="border-b border-line p-4">
+    <section className="mx-3 rounded-lg bg-panel px-4 py-3">
       <div className="flex min-h-8.5 items-center justify-between gap-2">
         <h2 className="font-semibold">{isAiOn ? 'AI is on' : 'AI is off'}</h2>
         {canChange && !isAiOn && <Button onClick={() => setAsking(true)}>Turn on AI</Button>}
@@ -98,7 +98,7 @@ export function AiSettings({ conversation }) {
           </Button>
         )}
       </div>
-      <p className="mt-1 text-muted">
+      <p className="mt-1 text-sm text-muted">
         {isAiOn
           ? 'Write @ai in a message to ask it something, or get a summary when you have many unread messages. It can only read messages from after it was turned on.'
           : 'Nothing from this chat is sent to an AI.'}

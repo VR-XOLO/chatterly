@@ -13,7 +13,7 @@ export function AppearanceSettings() {
     <fieldset>
       <legend className="mb-1 font-semibold">Theme</legend>
       <p className="mb-2 text-sm text-muted">Saved on this device only</p>
-      <div className="divide-y divide-line border-y border-line">
+      <div className="rounded-lg bg-surface px-4 py-1.5">
         {THEMES.map(({ value, label, about }) => (
           <label key={value} className="flex min-h-11 items-center gap-3 py-2">
             <input

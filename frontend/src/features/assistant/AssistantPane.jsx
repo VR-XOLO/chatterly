@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { AiAvatar } from '../../components/Avatar.jsx';
 import { Button } from '../../components/Button.jsx';
 import { Dialog } from '../../components/Dialog.jsx';
 import { WakingNotice } from '../../components/WakingNotice.jsx';
@@ -14,8 +15,8 @@ import { useStickToEnd } from './useStickToEnd.js';
 
 function Introduction({ isPaidTier }) {
   return (
-    <div className="max-w-md space-y-3">
-      <h2 className="font-bold">Ask the AI a question</h2>
+    <div className="max-w-lg space-y-3 rounded-lg bg-bubble p-5">
+      <h2 className="text-lg font-bold">Ask the AI a question</h2>
       <p>
         It answers from what it learned in training, so it can be wrong and does not know the latest
         news. It sees this chat only, never the ones with other people.
@@ -111,7 +112,7 @@ function Chat({ info }) {
           tabIndex={0}
           className="h-full overflow-y-auto px-4 pt-4 -outline-offset-2 [overflow-anchor:none] md:px-6"
         >
-          <div className="max-w-3xl">
+          <div className="mx-auto max-w-3xl">
             {hasOlder && (
               <div className="pb-4 text-center">
                 <Button
@@ -140,7 +141,7 @@ function Chat({ info }) {
           </div>
         </div>
         {!list.isAtEnd && (
-          <Button className="absolute right-4 bottom-3 bg-surface shadow-pop" onClick={list.toEnd}>
+          <Button className="absolute right-4 bottom-3 shadow-pop" onClick={list.toEnd}>
             Jump to latest
           </Button>
         )}
@@ -206,6 +207,7 @@ export function AssistantPane() {
       <DetailHeader
         title="AI assistant"
         subtitle="Google Gemini"
+        image={<AiAvatar />}
         backTo="/chats"
         backLabel="Back to chats"
         action={turns.length > 0 && <Button onClick={() => setClearing(true)}>Clear chat</Button>}

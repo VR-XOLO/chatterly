@@ -29,8 +29,8 @@ function useShared(id, kind) {
 
 function Section({ title, empty, shared, children }) {
   return (
-    <section className="border-b border-line p-4">
-      <h2 className="mb-2 font-semibold">{title}</h2>
+    <section className="px-5 py-3">
+      <h2 className="mb-2 text-lg font-semibold">{title}</h2>
       {shared.items.length > 0 ? (
         <>
           {children}
@@ -61,12 +61,12 @@ export function SharedFiles({ conversation, myId }) {
   return (
     <>
       <Section title="Photos" empty="No photos yet" shared={photos}>
-        <ul className="grid grid-cols-3 gap-1">
+        <ul className="grid grid-cols-3 gap-1.5">
           {photos.items.map((photo) => (
             <li key={photo.id}>
               <button
                 type="button"
-                className="block aspect-square w-full overflow-hidden rounded-sm bg-panel"
+                className="block aspect-square w-full overflow-hidden rounded-md bg-panel"
                 onClick={() => setOpen(photo.id)}
               >
                 <span className="sr-only">Open</span>{' '}
@@ -82,7 +82,7 @@ export function SharedFiles({ conversation, myId }) {
         </ul>
       </Section>
       <Section title="Files" empty="No files yet" shared={files}>
-        <ul className="divide-y divide-line">
+        <ul className="">
           {files.items.map((file) => (
             <li key={file.id}>
               <FileRow file={file} note={`${senderOf(file)}, ${formatListTime(file.createdAt)}`} />

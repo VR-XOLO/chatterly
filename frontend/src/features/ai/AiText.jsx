@@ -15,7 +15,7 @@ export function AiText({ text, status }) {
   return (
     <>
       {text && (
-        <div className="max-w-full min-w-0 rounded-md border border-line px-3 py-2">
+        <div className="max-w-full min-w-0">
           <Suspense fallback={<p className="wrap-anywhere whitespace-pre-wrap">{text}</p>}>
             <Answer text={text} />
           </Suspense>

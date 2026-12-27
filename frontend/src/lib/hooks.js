@@ -40,4 +40,14 @@ function subscribeToNetwork(onChange) {
 /** False when the device has no network. True does not promise that the server answers. */
 export const useIsOnline = () => useSyncExternalStore(subscribeToNetwork, () => navigator.onLine);
 
+const wideScreen = () => window.matchMedia('(min-width: 80rem)');
+function subscribeToWidth(onChange) {
+  const query = wideScreen();
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/** Whether the info panel fits beside the chat. The same width as Tailwind's xl. */
+export const useIsWide = () => useSyncExternalStore(subscribeToWidth, () => wideScreen().matches);
+
 export const hasTouchKeyboard = () => window.matchMedia('(pointer: coarse)').matches;

@@ -1,4 +1,5 @@
-@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/gabarito';
 @import 'tailwindcss';
 @import './tokens.css';
 
@@ -18,6 +19,8 @@
     /* Times and counts line up in the chat list. */
     font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
   }
 
   body {
@@ -28,6 +31,7 @@
   h1,
   h2,
   h3 {
+    font-family: var(--font-heading);
     line-height: 1.2;
     letter-spacing: -0.01em;
     text-wrap: balance;

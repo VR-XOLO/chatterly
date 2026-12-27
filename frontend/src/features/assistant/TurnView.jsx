@@ -13,7 +13,7 @@ const NOTES = {
 export function Question({ text, children }) {
   return (
     <div className="flex flex-col items-end">
-      <p className="max-w-[85%] rounded-md bg-accent px-2.5 py-1.5 wrap-anywhere whitespace-pre-wrap text-on-accent">
+      <p className="relative max-w-[85%] rounded-lg rounded-br-none bg-accent px-3.5 py-2 wrap-anywhere whitespace-pre-wrap text-on-accent">
         <span className="sr-only">You: </span>
         {text}
       </p>
@@ -44,13 +44,13 @@ export const TurnView = memo(function TurnView({ turn, streamed, problem, onRege
   return (
     <div className="space-y-3 pb-6">
       <Question text={question} />
-      <div>
-        <p className="pb-0.5 text-sm font-semibold text-muted">AI</p>
+      <div className="w-fit max-w-full rounded-lg bg-bubble px-4 py-3">
+        <p className="pb-0.5 text-sm font-bold text-link">AI</p>
         {text && <Answer text={text} />}
         {isStreaming && <p className="pt-1 text-sm text-muted">Answering</p>}
         {note && <p className="pt-1 text-sm text-muted">{note}</p>}
         {!isStreaming && (
-          <div className="-ml-3 flex flex-wrap pt-1">
+          <div className="-mb-1.5 -ml-3.5 flex flex-wrap pt-1">
             {answer && (
               <Button variant="ghost" onClick={() => dispatch(copyText(answer.text))}>
                 Copy

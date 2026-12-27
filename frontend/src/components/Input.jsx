@@ -18,7 +18,7 @@ export function Input({ label, hint, error, className, ...props }) {
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={cn(
-          'block w-full rounded-md border bg-surface px-2.5 py-1.5 placeholder:text-muted',
+          'block w-full rounded-md border bg-surface px-3.5 py-2.5 placeholder:text-muted',
           // Phones zoom into fields with text smaller than 16px.
           'pointer-coarse:min-h-11 pointer-coarse:text-[1rem]',
           error ? 'border-error' : 'border-line-strong',

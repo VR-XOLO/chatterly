@@ -8,7 +8,7 @@ import { summarize } from '../../lib/files.js';
 import { SummaryDialog } from '../ai/SummaryDialog.jsx';
 import { isGroup } from '../conversations/conversationsSlice.js';
 import { systemText } from '../groups/systemText.js';
-import { useNames } from '../groups/useNames.js';
+import { useNames, usePhotos } from '../groups/useNames.js';
 import { toastShown } from '../toast/toastSlice.js';
 import { ConversationPhotos } from './ConversationPhotos.jsx';
 import { MessageInfoDialog } from './MessageInfoDialog.jsx';
@@ -40,6 +40,7 @@ function LoadedMessages({ conversation, entry, canRead }) {
   const myId = useSelector((state) => state.session.user.id);
   const { id, lastSeq, lastReadSeq, role } = conversation;
   const nameOf = useNames(conversation);
+  const photoOf = usePhotos(conversation);
   const inGroup = isGroup(conversation);
   const whoIs = (userId) => (userId === myId ? 'You' : nameOf(userId));
   const [infoFor, setInfoFor] = useState(null);
@@ -116,9 +117,11 @@ function LoadedMessages({ conversation, entry, canRead }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {askForSummary && !isGapLoaded({ items, hasOlder, readUpTo }) && (
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-1.5 md:px-6">
-          <p className="text-sm text-muted">{newCount} new messages</p>
-          <Button onClick={askForSummary}>Summarise unread</Button>
+        <div className="mx-4 flex items-center justify-between gap-3 rounded-lg bg-mark py-1 pr-1 pl-4">
+          <p className="font-semibold text-link">{newCount} new messages</p>
+          <Button variant="light" onClick={askForSummary}>
+            Summarise unread
+          </Button>
         </div>
       )}
       <Virtuoso
@@ -135,7 +138,7 @@ function LoadedMessages({ conversation, entry, canRead }) {
         firstItemIndex={items[0]?.seq ?? 1}
         initialTopMostItemIndex={startAt}
         // The height of a one-line message. Without it, the first row decides, and jumps miss.
-        defaultItemHeight={36}
+        defaultItemHeight={64}
         alignToBottom
         increaseViewportBy={600}
         atBottomThreshold={40}
@@ -147,6 +150,7 @@ function LoadedMessages({ conversation, entry, canRead }) {
             row={row}
             receipt={receiptOf(conversation, row.seq)}
             senderName={nameOf(row.senderId)}
+            senderPhoto={photoOf(row.senderId)}
             showName={inGroup}
             systemMessage={row.system && systemText(row, { myId, nameOf })}
             onShowInfo={inGroup ? setInfoFor : undefined}

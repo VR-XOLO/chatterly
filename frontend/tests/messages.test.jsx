@@ -107,7 +107,7 @@ describe('sending', () => {
     await userEvent.type(field, 'One{Enter}');
     await userEvent.type(field, 'Two{Shift>}{Enter}{/Shift}lines{Enter}');
     expect(screen.getByText('One')).toBeInTheDocument();
-    expect(screen.getByText('Sending')).toBeInTheDocument();
+    expect(screen.getAllByText('Sending')).toHaveLength(2);
     expect(field).toHaveValue('');
     // The second waits for the first.
     expect(server.sent.map((m) => m.text)).toEqual(['One']);

@@ -6,35 +6,67 @@
 :root {
   color-scheme: light;
 
+  --frame: #17235c; /* behind the panels, and the navigation */
+  --on-frame: #c9d2f5;
   --surface: #ffffff;
-  --panel: #f3f4f6;
-  --selected: #e3e9fb;
-  --line: #dde0e6;
-  --line-strong: #858c9b; /* field borders, 3:1 against surface */
-  --ink: #16181d;
-  --muted: #5a6070;
-  --accent: #1f4fd8;
-  --accent-hover: #1a43b8;
-  --link: #1f4fd8; /* the accent when used as text or an icon */
-  --error: #b42318;
-  --backdrop: rgb(22 24 29 / 0.45);
+  --ground: #e9eeff; /* behind messages */
+  --pattern: #cfd9ff;
+  --panel: #eff2fd;
+  --bubble: #ffffff;
+  --selected: #e3e9ff;
+  --mark: #d3dcfd; /* "New messages", and a message that was jumped to */
+  --fill: #d3dcfd; /* buttons */
+  --fill-hover: #c3cffb;
+  --hover: rgb(39 71 207 / 0.09);
+  --line: #dfe4f7;
+  --line-strong: #7a83a8; /* field borders, 3:1 against surface */
+  --ink: #141a38;
+  --muted: #555e85;
+  --accent: #2f55e8;
+  --accent-hover: #2546cc;
+  --link: #2747cf; /* the accent when used as text or an icon */
+  --error: #a81f15;
+  --backdrop: rgb(8 12 29 / 0.5);
+
+  /* Names of people in groups. Each belongs to the tile with the same number. */
+  --name-1: #8a5200;
+  --name-2: #0b6396;
+  --name-3: #a83410;
+  --name-4: #1a6e42;
+  --name-5: #5b44c4;
+  --name-6: #a52454;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --surface: #14161a;
-  --panel: #1c1f25;
-  --selected: #222c4a;
-  --line: #2c3038;
-  --line-strong: #6a7180;
-  --ink: #e8eaee;
-  --muted: #9aa1af;
-  --accent: #1f4fd8;
-  --accent-hover: #2b5ce6;
-  --link: #8ca6ff;
-  --error: #ff8a7a;
-  --backdrop: rgb(0 0 0 / 0.6);
+  --frame: #080c1d;
+  --surface: #161c36;
+  --ground: #0f1429;
+  --pattern: #1d2650;
+  --panel: #212a4e;
+  --bubble: #232c52;
+  --selected: #28336a;
+  --mark: #28336a;
+  --fill: #36448a;
+  --fill-hover: #42529e;
+  --hover: rgb(169 186 255 / 0.12);
+  --line: #2a335c;
+  --line-strong: #7480b3;
+  --ink: #eef1ff;
+  --muted: #a6afd4;
+  --accent: #3f63f0;
+  --accent-hover: #3354d9;
+  --link: #a9baff;
+  --error: #ff9c8e;
+  --backdrop: rgb(0 0 0 / 0.65);
+
+  --name-1: #ffc24b;
+  --name-2: #8ed1fc;
+  --name-3: #ff9c7a;
+  --name-4: #9fe0b8;
+  --name-5: #c9bbff;
+  --name-6: #ffb3c7;
 }
 
 /* Clears Tailwind's own palette, so a colour outside this file does not compile. */
@@ -45,7 +77,8 @@
   --radius-*: initial;
   --shadow-*: initial;
 
-  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-heading: 'Gabarito Variable', 'Figtree Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace; /* code in answers */
 
   --text-xs: 0.75rem;
@@ -56,12 +89,28 @@
   --text-2xl: 1.875rem;
   --text-3xl: 2.625rem; /* the landing page headline */
 
-  --radius-sm: 3px;
-  --radius-md: 5px;
-  --radius-lg: 8px;
+  --radius-sm: 8px;
+  --radius-md: 13px;
+  --radius-lg: 18px;
+  --radius-xl: 26px; /* the large panels */
 }
 
 @theme inline {
+  --color-frame: var(--frame);
+  --color-on-frame: var(--on-frame);
+  --color-ground: var(--ground);
+  --color-pattern: var(--pattern);
+  --color-bubble: var(--bubble);
+  --color-mark: var(--mark);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-hover: var(--hover);
+  --color-name-1: var(--name-1);
+  --color-name-2: var(--name-2);
+  --color-name-3: var(--name-3);
+  --color-name-4: var(--name-4);
+  --color-name-5: var(--name-5);
+  --color-name-6: var(--name-6);
   --color-surface: var(--surface);
   --color-panel: var(--panel);
   --color-selected: var(--selected);
@@ -72,6 +121,22 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-on-accent: #ffffff;
+
+  /* The same in both themes. */
+  --color-shade: rgb(8 12 29 / 0.24); /* darkens the accent, inside my own messages */
+  --color-tick-read: #a5ecff;
+  --color-badge: #ff7a4d;
+  --color-on-badge: #240c02;
+  --color-online: #22b573;
+  --color-brand: #17235c;
+  --color-tile-1: #ffc24b;
+  --color-tile-2: #8ed1fc;
+  --color-tile-3: #ff9c7a;
+  --color-tile-4: #9fe0b8;
+  --color-tile-5: #c9bbff;
+  --color-tile-6: #ffb3c7;
+  --color-on-tile: #1b1420;
+
   --color-link: var(--link);
   --color-error: var(--error);
   --color-backdrop: var(--backdrop);

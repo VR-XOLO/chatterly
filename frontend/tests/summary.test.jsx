@@ -80,9 +80,7 @@ describe('the summary of unread messages', () => {
     expect(dialog.getByRole('button', { name: /^You, / })).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: /^Omar Haddad, / }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() =>
-      expect(screen.getByText('Message 8').closest('.bg-selected')).not.toBeNull(),
-    );
+    await waitFor(() => expect(screen.getByText('Message 8').closest('.bg-mark')).not.toBeNull());
   });
 
   it('is offered above the list when the new messages begin further back', async () => {

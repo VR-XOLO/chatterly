@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button } from '../../components/Button.jsx';
-import { AttachIcon } from '../../components/icons.jsx';
+import { AttachIcon, SendIcon } from '../../components/icons.jsx';
 import { ACCEPT } from '../../lib/files.js';
 import { hasTouchKeyboard } from '../../lib/hooks.js';
 import { mentionsAi } from '../ai/mention.js';
@@ -109,74 +109,79 @@ export function Composer({ conversation }) {
   };
 
   return (
-    <form onSubmit={submit} className="shrink-0 border-t border-line px-4 py-2.5 md:px-6">
+    <form onSubmit={submit} className="shrink-0 px-4 pt-1 pb-4">
       {isDropping && !isEditing && (
-        <p className="mb-2 rounded-md border border-dashed border-line-strong bg-selected p-4 text-center font-semibold">
+        <p className="mb-2 rounded-lg border border-dashed border-line-strong bg-selected p-4 text-center font-semibold">
           Drop to attach
         </p>
       )}
-      {composing && <ComposingBanner conversation={conversation} composing={composing} />}
-      <AttachmentTray id={id} items={files} />
-      <div className="relative flex items-end gap-2">
-        {mentions.element}
-        <Button
-          variant="ghost"
-          className="px-2"
-          aria-label="Attach files"
-          title="Attach files"
-          disabled={isEditing}
-          onClick={() => picker.current.click()}
-        >
-          <AttachIcon />
-        </Button>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          hidden
-          accept={ACCEPT}
-          aria-label="Choose files"
-          onChange={(event) => {
-            attach([...event.target.files]);
-            event.target.value = ''; // So the same file can be picked again.
-          }}
-        />
-        <textarea
-          {...mentions.fieldProps}
-          ref={field}
-          rows={1}
-          aria-label={`Message to ${faceOf(conversation).name}`}
-          aria-describedby={noteId}
-          aria-invalid={isTooLong || undefined}
-          placeholder={files.length > 0 ? 'Add a caption' : 'Write a message'}
-          value={text}
-          onChange={(event) => {
-            dispatch(messagesActions.draftChanged({ id, text: event.target.value }));
-            mentions.onTextChange(event);
-            if (!isEditing) signalTyping(event.target.value);
-          }}
-          onKeyDown={onKeyDown}
-          onPaste={onPaste}
-          className="block max-h-40 min-w-0 flex-1 resize-none rounded-md border border-line-strong bg-surface px-2.5 py-1.5 pointer-coarse:py-2.5 pointer-coarse:text-[1rem]"
-        />
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={!canSend}
-          // Keeps the focus in the field, and with it the keyboard on phones.
-          onPointerDown={(event) => event.preventDefault()}
-        >
-          {isEditing ? 'Save' : 'Send'}
-        </Button>
+      <div className="rounded-lg bg-surface p-1.5 outline-line-strong focus-within:outline-[1.5px]">
+        {composing && <ComposingBanner conversation={conversation} composing={composing} />}
+        <AttachmentTray id={id} items={files} />
+        <div className="relative flex items-end gap-1.5">
+          {mentions.element}
+          <Button
+            variant="ghost"
+            className="size-11 px-0!"
+            aria-label="Attach files"
+            title="Attach files"
+            disabled={isEditing}
+            onClick={() => picker.current.click()}
+          >
+            <AttachIcon />
+          </Button>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            accept={ACCEPT}
+            aria-label="Choose files"
+            onChange={(event) => {
+              attach([...event.target.files]);
+              event.target.value = ''; // So the same file can be picked again.
+            }}
+          />
+          <textarea
+            {...mentions.fieldProps}
+            ref={field}
+            rows={1}
+            aria-label={`Message to ${faceOf(conversation).name}`}
+            aria-describedby={noteId}
+            aria-invalid={isTooLong || undefined}
+            placeholder={files.length > 0 ? 'Add a caption' : 'Write a message'}
+            value={text}
+            onChange={(event) => {
+              dispatch(messagesActions.draftChanged({ id, text: event.target.value }));
+              mentions.onTextChange(event);
+              if (!isEditing) signalTyping(event.target.value);
+            }}
+            onKeyDown={onKeyDown}
+            onPaste={onPaste}
+            className="block max-h-40 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.75 outline-none placeholder:text-muted pointer-coarse:text-[1rem]"
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            className={isEditing ? 'min-h-11' : 'size-11 px-0!'}
+            aria-label={isEditing ? undefined : 'Send'}
+            title={isEditing ? undefined : 'Send'}
+            disabled={!canSend}
+            // Keeps the focus in the field, and with it the keyboard on phones.
+            onPointerDown={(event) => event.preventDefault()}
+          >
+            {isEditing ? 'Save' : <SendIcon />}
+          </Button>
+        </div>
       </div>
       {isAsking && (
-        <p className="pt-1.5 text-sm text-muted">
+        <p className="px-2 pt-1.5 text-sm text-muted">
           {conversation.isAiOn
             ? 'The AI answers here for everyone. Recent messages go to Google Gemini.'
             : 'AI is off in this chat, so it will not answer.'}
         </p>
       )}
-      <p id={noteId} role="status" className="text-sm text-error">
+      <p id={noteId} role="status" className="px-2 text-sm text-error">
         {isTooLong &&
           `${count.format(length - MAX_LENGTH)} characters too long. The limit is ${count.format(MAX_LENGTH)}.`}
       </p>

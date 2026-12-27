@@ -24,7 +24,7 @@ export function DemoChat() {
   }, [last]);
 
   return (
-    <div className="grid overflow-hidden rounded-lg border border-line-strong max-md:divide-y md:grid-cols-2 md:divide-x">
+    <div className="grid gap-3 rounded-xl bg-frame p-3 md:grid-cols-2">
       {PEOPLE.map((person) => (
         <DemoWindow key={person.id} me={person} state={state} dispatch={dispatch} />
       ))}

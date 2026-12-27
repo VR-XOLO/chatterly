@@ -2,7 +2,7 @@ import { useSelector } from 'react-redux';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { Avatar } from '../../components/Avatar.jsx';
 import { cn } from '../../lib/cn.js';
-import { Columns, DetailHeader } from '../shell/Columns.jsx';
+import { Columns, DetailHeader, Pane } from '../shell/Columns.jsx';
 import { PageTitle } from '../shell/PageTitle.jsx';
 
 const PAGES = [
@@ -25,7 +25,7 @@ export function SettingsLayout() {
       isDetailOpen={Boolean(picked)}
       list={
         <>
-          <div className="flex items-center gap-3 border-b border-line p-4">
+          <div className="flex items-center gap-3 px-2.5 pt-1 pb-4">
             <Avatar name={user.name} src={user.avatarUrl} />
             <div className="min-w-0">
               <p className="truncate font-semibold">{user.name}</p>
@@ -38,7 +38,7 @@ export function SettingsLayout() {
                 key={path}
                 to={`/settings/${path}`}
                 className={cn(
-                  'block border-b border-line px-4 py-2.5 -outline-offset-2',
+                  'block rounded-lg px-3.5 py-2.5 -outline-offset-2',
                   path === page.path ? 'md:bg-selected' : 'hover:bg-panel',
                 )}
               >
@@ -50,13 +50,15 @@ export function SettingsLayout() {
         </>
       }
     >
-      <PageTitle>{picked ? picked.label : 'Settings'}</PageTitle>
-      <DetailHeader title={page.label} backTo="/settings" backLabel="Back to settings" />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="max-w-md p-4 md:p-6">
-          <Outlet />
+      <Pane isPlain>
+        <PageTitle>{picked ? picked.label : 'Settings'}</PageTitle>
+        <DetailHeader title={page.label} backTo="/settings" backLabel="Back to settings" />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="max-w-md p-4 md:p-6">
+            <Outlet />
+          </div>
         </div>
-      </div>
+      </Pane>
     </Columns>
   );
 }

@@ -311,28 +311,29 @@ Rule for the backend: routes only wire things up, controllers only read the requ
 
 ## Design direction
 
-A dense desktop tool: flat surfaces, 1px dividers, tight rows, small corner radius, no shadows except on menus and dialogs. Three columns on desktop (navigation, chat list, conversation), one at a time on phones.
+Rounded panels on a deep cobalt frame: navigation, chat list with the conversation set into it, and the info panel in cards of its own. Phones show one at a time. No shadows except on menus and dialogs. Changed on 2026-12-27 from flat columns with 1px dividers, which looked generic.
+
+The logo is the motif. Message bubbles have its cut corner, and its outline is the pattern behind a conversation. Everyone has one of six colours, taken from their name, for the tile without a photo and for their name in groups.
 
 ### Colours
 
-All text pairs below pass WCAG AA (4.5:1) and were calculated, not guessed.
+`frontend/src/styles/tokens.css` holds every value. These are the main ones. The accessibility tests check text contrast (WCAG AA) in both themes.
 
 | Token | Light | Dark |
 |---|---|---|
-| Background | `#FFFFFF` | `#14161A` |
-| Panel | `#F3F4F6` | `#1C1F25` |
-| Text | `#16181D` | `#E8EAEE` |
-| Muted text | `#5A6070` | `#9AA1AF` |
-| Accent fill, with white text | `#1F4FD8` | `#1F4FD8` |
-| Accent as text or icon | `#1F4FD8` | `#8CA6FF` |
-| Error | `#B42318` | `#FF8A7A` |
-| Selected row | `#E3E9FB` | `#222C4A` |
-| Divider | `#DDE0E6` | `#2C3038` |
-| Field border, 3:1 | `#858C9B` | `#6A7180` |
+| Frame | `#17235C` | `#080C1D` |
+| Surface | `#FFFFFF` | `#161C36` |
+| Behind messages | `#E9EEFF` | `#0F1429` |
+| Bubble of others | `#FFFFFF` | `#232C52` |
+| Text | `#141A38` | `#EEF1FF` |
+| Muted text | `#555E85` | `#A6AFD4` |
+| Accent fill, with white text | `#2F55E8` | `#3F63F0` |
+| Accent as text or icon | `#2747CF` | `#A9BAFF` |
+| Error | `#A81F15` | `#FF9C8E` |
+| Selected row | `#E3E9FF` | `#28336A` |
+| Unread counts | `#FF7A4D` | `#FF7A4D` |
 
-Cobalt appears only on your own messages, unread counts, the main button, links and focus rings.
-
-**Type:** one sans-serif family, self-hosted, with figures of equal width so times and counts line up. We use **Atkinson Hyperlegible Next**, chosen in F0-4 from four candidates in a sample chat list. It was designed for legibility: `1`, `l` and `I`, and `0` and `O`, are clearly different, which matters when people find each other by username.
+**Type:** Gabarito for headings and Figtree for everything else, both self-hosted. They replaced Atkinson Hyperlegible Next with the new design. Figtree tells `0` and `O` apart less clearly, which matters most in usernames.
 
 ### Anti-slop checklist
 
@@ -346,10 +347,10 @@ Checked at the end of every feature. The second column covers the places where a
 | Cream backgrounds | White or neutral grey |
 | One italic word in the headline | One style per headline |
 | Sparkle icons | AI features are labelled "AI" in text |
-| Everything in a card | Lists use rows and dividers |
+| Everything in a card | Lists use rows. Only the large panels and messages have a shape of their own |
 | The word quiet | |
 | Numbered sections | |
-| Pulsing green dots | Presence is written: "online" or "last seen 14:02" |
+| Pulsing green dots | A still dot in the chat list, and written in the chat: "online" or "last seen 14:02" |
 | Instrument Serif | |
 | Blurry glows behind the hero | |
 | Coloured left borders | Quoted replies use a tinted block with the sender's name |
@@ -602,3 +603,4 @@ Considered and left out for now. Move one into a version to schedule it.
 | 2026-12-26 | A3 approved. A4 built: summaries of unread messages with links to their sources. Checked with Gemini itself on made-up chats: sources were right, a hidden order and a made-up line were left out. Fixed: the "New messages" line was in the wrong place when more than one page was unread |
 | 2026-12-26 | A4 approved. A5 built: summary quality set, landing page, privacy section, README on the AI design. The set found that made-up lines were still believed in summaries, fixed (D80). Also fixed, from v1: a chat with many unread messages opened at its end and marked them all as read |
 | 2026-12-26 | v2 deployed to Render and Vercel, with Gemini's free tier. Full pass on a laptop and a phone by the owner. v2.0.0 released |
+| 2026-12-27 | Redesign built on the branch `redesign`, from a mockup the owner approved. New: search and filters above the chats, which also look through chats that were not loaded yet. On wide screens the info panel stays open when switching chats |

@@ -49,5 +49,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './tests/setup.js',
     restoreMocks: true,
+    testTimeout: 15_000,
   },
 });

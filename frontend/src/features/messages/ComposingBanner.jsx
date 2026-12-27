@@ -17,7 +17,7 @@ export function ComposingBanner({ conversation, composing }) {
   );
   const name = message.senderId === myId ? 'yourself' : nameOf(message.senderId);
   return (
-    <div className="mb-2 flex items-start gap-2 rounded-md bg-selected py-1.5 pr-1 pl-2.5 text-sm">
+    <div className="mb-1 flex items-start gap-2 rounded-md bg-selected py-1.5 pr-1 pl-3 text-sm">
       <div className="min-w-0 flex-1">
         <Quote
           name={mode === 'edit' ? 'Edit message' : `Reply to ${name}`}

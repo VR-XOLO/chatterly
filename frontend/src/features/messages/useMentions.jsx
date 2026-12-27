@@ -94,7 +94,7 @@ export function useMentions({ conversation, field, text, onText, isDisabled }) {
         id={listId}
         role="listbox"
         aria-label="Mention"
-        className="absolute bottom-full left-0 z-10 mb-1 w-72 max-w-full rounded-md border bg-surface py-1 shadow-pop"
+        className="absolute bottom-full left-0 z-10 mb-3 w-72 max-w-full overflow-hidden rounded-lg border bg-surface py-1.5 shadow-pop"
       >
         {options.map((option, index) => (
           <li

@@ -65,7 +65,7 @@ export function GroupDetails({ group }) {
   const canEdit = group.role === 'admin';
 
   return (
-    <section className="border-b border-line p-4">
+    <section className="px-5 pb-4">
       {canEdit ? (
         <PhotoField
           name={name}
@@ -76,7 +76,7 @@ export function GroupDetails({ group }) {
       ) : (
         <Avatar name={name} src={avatarUrl} size="lg" />
       )}
-      <h2 className="mt-3 text-lg font-bold wrap-anywhere">{name}</h2>
+      <h2 className="mt-3 text-xl font-bold wrap-anywhere">{name}</h2>
       {description && <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{description}</p>}
       {canEdit && (
         <Button className="mt-3" onClick={() => setEditing(true)}>

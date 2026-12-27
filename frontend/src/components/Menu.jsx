@@ -100,7 +100,7 @@ export function MenuList({
       aria-label={label}
       aria-labelledby={labelledBy}
       onKeyDown={onKeyDown}
-      className="fixed inset-auto m-0 min-w-44 rounded-md border bg-surface py-1 text-ink shadow-pop"
+      className="fixed inset-auto m-0 min-w-44 rounded-lg border bg-surface p-1.5 text-ink shadow-pop"
     >
       {children}
       {items.map((item) => (
@@ -114,7 +114,7 @@ export function MenuList({
             item.onSelect();
           }}
           className={cn(
-            'block w-full px-3 py-1.5 text-left -outline-offset-2 hover:bg-panel focus-visible:bg-panel pointer-coarse:min-h-11',
+            'block w-full rounded-sm px-3 py-2 text-left -outline-offset-2 hover:bg-panel focus-visible:bg-panel pointer-coarse:min-h-11',
             item.isDanger && 'text-error',
           )}
         >

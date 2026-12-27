@@ -20,7 +20,7 @@ function Toast({ id, message, tone }) {
   return (
     <li
       className={cn(
-        'pointer-events-auto flex items-center gap-3 rounded-md border bg-surface py-1.5 pr-1.5 pl-3 shadow-pop',
+        'pointer-events-auto flex items-center gap-3 rounded-lg border bg-surface py-1.5 pr-1.5 pl-4 shadow-pop',
         isError ? 'border-error text-error' : 'border-line',
       )}
     >

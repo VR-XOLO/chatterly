@@ -26,6 +26,11 @@ const COLOURS = [
   ['Accent', 'bg-accent'],
   ['Link', 'bg-link'],
   ['Error', 'bg-error'],
+  ['Frame', 'bg-frame'],
+  ['Ground', 'bg-ground'],
+  ['Bubble', 'bg-bubble'],
+  ['Button', 'bg-fill'],
+  ['Badge', 'bg-badge'],
 ];
 
 function Section({ title, children }) {
@@ -55,7 +60,7 @@ function ChatSample() {
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-muted">{chat.text}</span>
                 {chat.unread > 0 && (
-                  <span className="rounded-sm bg-accent px-1.5 text-xs leading-5 font-bold text-on-accent">
+                  <span className="rounded-md bg-badge px-1.5 text-xs leading-5 font-bold text-on-badge">
                     {chat.unread}
                   </span>
                 )}
